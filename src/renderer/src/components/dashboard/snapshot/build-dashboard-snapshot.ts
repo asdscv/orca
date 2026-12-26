@@ -1,7 +1,11 @@
 import type { StructuredChatTabNames } from '@/runtime/native-chat/naming/structured-chat-tab-name'
 import type { AppState } from '@/store/types'
+import { branchName } from '@/lib/source-control/branches/branch-name'
+import { isValidResolvedWorktreeLineageEdge } from '../../../../../shared/worktree/lineage/resolved-worktree-lineage'
+import { getWorktreeExecutionHostId } from '../../../../../shared/execution-host/execution-host'
 import {
   DASHBOARD_MAX_MAP_WORKSPACES,
+  DASHBOARD_MAX_MAP_TABS,
   type DashboardSnapshot,
   type DashboardWorkspace
 } from '../../../../../shared/agent-status/presentation/dashboard-snapshot'
@@ -51,6 +55,7 @@ export type DashboardSnapshotState = Pick<
         | 'sshTargetLabels'
         | 'unifiedTabsByWorktree'
         | 'activeWorktreeId'
+        | 'worktreeLineageById'
         | 'activeWorkspaceExecutionHostId'
       >
   >
@@ -60,14 +65,28 @@ export type DashboardSnapshotInput = DashboardSnapshotState & { chatNames: Struc
 function dashboardMapWorkspace(
   workspace: ActiveDashboardWorkspace,
   context: DashboardCardContext | undefined,
-  clientPlatform: NodeJS.Platform
+  clientPlatform: NodeJS.Platform,
+  tabs: DashboardSnapshotState['tabsByWorktree'][string] | undefined
 ): DashboardWorkspace {
   const { worktree } = workspace
+  const terminalTabs = tabs?.slice(0, DASHBOARD_MAX_MAP_TABS).map((tab) => ({
+    id: tab.id,
+    title: boundedLabel(
+      tab.customTitle || tab.quickCommandLabel || tab.title || tab.defaultTitle || ''
+    )
+  }))
   return {
     repoId: workspace.projectId,
     worktreeId: worktree.id,
     repoName: boundedLabel(workspace.projectName),
     worktreeName: boundedLabel(worktree.displayName),
+    ...(terminalTabs?.length ? { terminalTabs } : {}),
+    ...(workspace.workspaceKind === 'worktree' && worktree.branch
+      ? { branch: boundedLabel(branchName(worktree.branch)) }
+      : {}),
+    ...(worktree.linkedWorkItem?.title
+      ? { taskTitle: boundedLabel(worktree.linkedWorkItem.title) }
+      : {}),
     ...(worktree.parentWorktreeId ? { parentWorktreeId: worktree.parentWorktreeId } : {}),
     ...dashboardCardMapWorkspaceMetadata(workspace, null, undefined, clientPlatform),
     workspaceStatusId: context?.workspaceStatus.id,
@@ -91,6 +110,33 @@ function buildAllWorkspaces(
   const { state, includeCardDetails, clientHost } = inputs
   reuse?.shownTabTitles.clear()
   const activeWorktrees = collectActiveDashboardWorkspaces(state, includeCardDetails)
+  const uniqueIds = new Map<string, boolean>()
+  if (includeCardDetails) {
+    // Tab records only carry a worktree ID. Do not offer a tab on a same-ID workspace on another host.
+    for (const { worktree } of activeWorktrees) {
+      uniqueIds.set(worktree.id, !uniqueIds.has(worktree.id))
+    }
+  }
+  if (includeCardDetails && state.worktreeLineageById) {
+    const key = ({ worktree, repo }: ActiveDashboardWorkspace, id: string) =>
+      JSON.stringify([getWorktreeExecutionHostId(worktree, repo ?? undefined), id])
+    const byHost = new Map(activeWorktrees.map((w) => [key(w, w.worktree.id), w.worktree]))
+    for (const workspace of activeWorktrees) {
+      const { worktree } = workspace
+      if (!Object.hasOwn(state.worktreeLineageById, worktree.id)) {
+        continue
+      }
+      const link = state.worktreeLineageById[worktree.id]
+      const parent = link && byHost.get(key(workspace, link.parentWorktreeId))
+      workspace.worktree = {
+        ...worktree,
+        parentWorktreeId:
+          link && parent && isValidResolvedWorktreeLineageEdge(worktree, parent, link)
+            ? parent.id
+            : null
+      }
+    }
+  }
   const filterOptions = includeFilterOptions
     ? buildDashboardSnapshotFilterOptions(state, activeWorktrees)
     : undefined
@@ -106,7 +152,14 @@ function buildAllWorkspaces(
     ? [...built]
         .slice(0, DASHBOARD_MAX_MAP_WORKSPACES)
         .map(([workspace, { context }]) =>
-          dashboardMapWorkspace(workspace, context, clientHost.platform)
+          dashboardMapWorkspace(
+            workspace,
+            context,
+            clientHost.platform,
+            uniqueIds.get(workspace.worktree.id)
+              ? state.tabsByWorktree[workspace.worktree.id]
+              : undefined
+          )
         )
     : undefined
   return { ...layout, filterOptions, ...(workspaces ? { workspaces } : {}) }

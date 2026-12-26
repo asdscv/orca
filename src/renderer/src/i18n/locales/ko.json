@@ -26134,6 +26134,22 @@
       }
     }
   },
+  "taskMap": {
+    "terminal": "터미널",
+    "title": "작업 지도",
+    "board": "에이전트 보드",
+    "projects": "프로젝트",
+    "from": "{{name}}에서 분기",
+    "local": "이 컴퓨터",
+    "folder": "폴더",
+    "noBranch": "브랜치 없음",
+    "empty": "사이드바에서 프로젝트를 추가하면 작업 지도가 표시됩니다.",
+    "search": "작업, 브랜치, 에이전트 검색",
+    "summary": "워크스페이스 {{spaces}}개 · 에이전트 {{sessions}}개",
+    "noAgent": "열린 세션 없음",
+    "noMatch": "조건에 맞는 작업이 없습니다",
+    "reset": "필터 초기화"
+  },
   "dashboardPopout": {
     "recoverableError": {
       "title": "Orca 대시보드에서 오류가 발생했습니다.",

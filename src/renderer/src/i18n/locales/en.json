@@ -27270,6 +27270,22 @@
       }
     }
   },
+  "taskMap": {
+    "terminal": "Terminal",
+    "title": "Task map",
+    "board": "Agent board",
+    "projects": "Projects",
+    "from": "From {{name}}",
+    "local": "Local",
+    "folder": "Folder",
+    "noBranch": "No branch",
+    "empty": "Add a project in the sidebar to see its tasks.",
+    "search": "Find a task, branch or agent",
+    "summary": "{{spaces}} workspaces · {{sessions}} agents",
+    "noAgent": "No sessions",
+    "noMatch": "No matching tasks",
+    "reset": "Reset filters"
+  },
   "dashboardPopout": {
     "recoverableError": {
       "title": "Orca dashboard hit an error.",

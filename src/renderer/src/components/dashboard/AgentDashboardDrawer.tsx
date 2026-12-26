@@ -4,6 +4,7 @@ import { useAppStoreKey } from '@/store/use-app-store-keys'
 import type { AgentSubjectReadIntent } from '@/attention/agent-subject-read-actions'
 import { Sheet, SheetContent, SheetTitle } from '@/components/ui/sheet'
 import { revealDashboardAgent } from './navigation/reveal-dashboard-agent'
+import { activateAndRevealWorkspace } from '@/lib/workspace/activation/worktree-activation'
 import { AgentKanbanBoard } from './board/AgentKanbanBoard'
 import { isXtermHelperTextarea } from '../terminal-pane/input/focus/regular-terminal-focus-ownership'
 import { isImeOwnedKeyboardEvent } from '@/lib/text-input/ime/ime-composition-keyboard-event'
@@ -50,6 +51,7 @@ function AgentDashboardDrawerBody({
   onMenuOpenChange: (open: boolean) => void
 }): React.JSX.Element {
   const snapshot = useLiveDashboardSnapshot()
+  const activeRepoId = useAppStoreKey('activeRepoId')
   useAgentDashboardTelemetry('in_window')
 
   // Pop-out IPC rejects this renderer; in-window reads/reveals must use the store directly.
@@ -76,10 +78,19 @@ function AgentDashboardDrawerBody({
   return (
     <AgentKanbanBoard
       snapshot={snapshot}
+      activeRepoId={activeRepoId}
       // Let the companion sheet’s sidebar surface show through.
       containerClassName="h-full w-full bg-transparent"
       onAckAgent={handleAckAgent}
       onRevealAgent={handleRevealAgent}
+      onOpenWorkspace={({ worktreeId, executionHostId }) => {
+        if (
+          activateAndRevealWorkspace(worktreeId, { executionHostId, showWorkspaceList: true }) !==
+          false
+        ) {
+          onFocusHandoff()
+        }
+      }}
       onDialogWorktreeChange={appStoreActions.setAgentDashboardDialogWorktreeId}
       onBrowserForeground={onFocusHandoff}
       onClose={onClose}

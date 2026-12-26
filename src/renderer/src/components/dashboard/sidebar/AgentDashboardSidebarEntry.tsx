@@ -87,7 +87,7 @@ export default function AgentDashboardSidebarEntry(): React.JSX.Element {
         className={`size-4 shrink-0 ${SIDEBAR_NAV_DIMMED_ICON_CLASS_NAME}`}
         strokeWidth={1.75}
       />
-      <span className="flex-1">{t('dashboard.sidebar.dashboardLabel', 'Agent Dashboard')}</span>
+      <span className="flex-1">{t('taskMap.title', 'Task map')}</span>
       <DashboardBucketCounts counts={dashboardBucketCounts} showIdle={showIdle} />
     </button>
   )

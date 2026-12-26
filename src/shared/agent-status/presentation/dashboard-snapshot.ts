@@ -25,6 +25,7 @@ export const DASHBOARD_MAX_LAUNCH_WORKTREES = 500
 
 /** Keeps optional map-only workspace metadata bounded across the renderer bridge. */
 export const DASHBOARD_MAX_MAP_WORKSPACES = 2_000
+export const DASHBOARD_MAX_MAP_TABS = 64
 
 /** Kept distinct from `bucket` so attention cards retain their precise dot state. */
 export type DashboardCardDotState = 'working' | 'blocked' | 'waiting' | 'done' | 'idle'
@@ -70,6 +71,9 @@ export type DashboardWorkspace = {
   worktreeId: string
   repoName: string
   worktreeName: string
+  branch?: string
+  taskTitle?: string
+  terminalTabs?: { id: string; title: string }[]
   parentWorktreeId?: string
   hostKind: DashboardCardHostKind
   executionHostId: ExecutionHostId

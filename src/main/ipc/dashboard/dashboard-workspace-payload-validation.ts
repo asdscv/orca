@@ -1,6 +1,7 @@
 import {
   DASHBOARD_MAX_LABEL_LENGTH,
   DASHBOARD_MAX_MAP_WORKSPACES,
+  DASHBOARD_MAX_MAP_TABS,
   type DashboardWorkspace
 } from '../../../shared/agent-status/presentation/dashboard-snapshot'
 import { normalizeExecutionHostId } from '../../../shared/execution-host/execution-host'
@@ -45,6 +46,17 @@ export function isDashboardWorkspace(value: unknown): value is DashboardWorkspac
     isString(workspace.worktreeId, MAX_ID_LENGTH) &&
     isString(workspace.repoName, DASHBOARD_MAX_LABEL_LENGTH, true) &&
     isString(workspace.worktreeName, DASHBOARD_MAX_LABEL_LENGTH, true) &&
+    isOptionalString(workspace.branch, DASHBOARD_MAX_LABEL_LENGTH) &&
+    isOptionalString(workspace.taskTitle, DASHBOARD_MAX_LABEL_LENGTH) &&
+    (workspace.terminalTabs === undefined ||
+      (Array.isArray(workspace.terminalTabs) &&
+        workspace.terminalTabs.length <= DASHBOARD_MAX_MAP_TABS &&
+        workspace.terminalTabs.every(
+          (tab) =>
+            tab &&
+            isString(tab.id, MAX_ID_LENGTH) &&
+            isString(tab.title, DASHBOARD_MAX_LABEL_LENGTH, true)
+        ))) &&
     isOptionalString(workspace.parentWorktreeId, MAX_ID_LENGTH) &&
     typeof workspace.hostKind === 'string' &&
     HOST_KINDS.has(workspace.hostKind) &&

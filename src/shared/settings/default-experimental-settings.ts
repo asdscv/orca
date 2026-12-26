@@ -13,12 +13,13 @@ export const DEFAULT_EXPERIMENTAL_SETTINGS = {
   // New profiles only; saved profiles without a choice keep both off (keepAppRailAndActivityCenterOffForExistingProfiles).
   experimentalAppRail: true,
   experimentalActivityCenter: true,
+  experimentalAgentDashboardPopout: true,
+  experimentalOrchestrationPanel: true,
   experimentalEphemeralVms: false,
   experimentalBunAotRuntime: false,
   experimentalWslHosts: true,
   // Fresh profiles start past both one-shot WSL rollouts, so nothing in them reads as pre-rollout.
   experimentalWslHostsDefaultedOn: true,
   wslDriveLegacyGitRepoIds: [],
-  experimentalOrchestrationPanel: false,
   experimentalSlackQuestionCards: false
 } satisfies Partial<GlobalSettings>

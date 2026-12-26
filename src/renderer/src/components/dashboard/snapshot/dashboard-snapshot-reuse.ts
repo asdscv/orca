@@ -213,6 +213,7 @@ export function dashboardSnapshotReuseInputs(state: DashboardSnapshotInput): unk
     state.chatNames,
     state.repos,
     selectWorktreesByRepo(state),
+    state.worktreeLineageById,
     state.tabsByWorktree,
     state.unifiedTabsByWorktree,
     state.migrationUnsupportedByPtyId,

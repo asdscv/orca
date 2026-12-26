@@ -1,10 +1,13 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { XIcon } from 'lucide-react'
+import { ProjectTaskMap } from '../map/ProjectTaskMap'
+import { Button } from '@/components/ui/button'
 import {
   DASHBOARD_BUCKET_ORDER,
   type DashboardBucket,
   type DashboardCard,
   type DashboardSnapshot,
+  type DashboardWorkspace,
   type DashboardRevealAgentArgs as AgentRevealArgs
 } from '../../../../../shared/agent-status/presentation/dashboard-snapshot'
 import type { RepoIcon } from '../../../../../shared/repository/appearance/repo-icon'
@@ -98,6 +101,8 @@ function KanbanColumn({
 
 type AgentKanbanBoardProps = {
   snapshot: DashboardSnapshot
+  activeRepoId?: string | null
+  onOpenWorkspace?: (workspace: DashboardWorkspace) => void
   /** Fill the pop-out window or the in-window drawer’s host. */
   containerClassName?: string
   /** Default to the pop-out IPC relay; in-window hosts acknowledge directly in the store. */
@@ -116,6 +121,8 @@ type AgentKanbanBoardProps = {
 /** Share snapshot-fed status columns across pop-out and in-window hosts with injected routing and sizing. */
 export function AgentKanbanBoard({
   snapshot,
+  activeRepoId,
+  onOpenWorkspace,
   containerClassName = 'h-screen w-screen',
   onAckAgent = ackAgentViaPopoutRelay,
   onRevealAgent = revealAgentViaPopoutRelay,
@@ -131,6 +138,7 @@ export function AgentKanbanBoard({
     [snapshot.showIdle]
   )
   const [query, setQuery] = useState('')
+  const [mapOpen, setMapOpen] = useState(true)
   const searchInputRef = useRef<HTMLInputElement>(null)
   const [filters, setFilters] = useState<DashboardFilters>(EMPTY_DASHBOARD_FILTERS)
   const [projectBoard] = useState(createDashboardBoardProjection)
@@ -231,13 +239,32 @@ export function AgentKanbanBoard({
         className={cn('relative flex flex-col bg-background text-foreground', containerClassName)}
       >
         <div className="@container flex shrink-0 items-center gap-2 border-b border-border px-4 py-2.5">
-          <h1 className="text-[13px] font-semibold">{t('dashboardPopout.title', 'Agents')}</h1>
-          <span className="text-[11px] text-muted-foreground">
+          <div className="flex shrink-0 gap-0.5 rounded-lg bg-muted p-0.5">
+            <Button
+              variant="ghost-inset"
+              size="xs"
+              aria-pressed={mapOpen}
+              className="aria-pressed:bg-background aria-pressed:shadow-xs"
+              onClick={() => setMapOpen(true)}
+            >
+              {t('taskMap.title', 'Task map')}
+            </Button>
+            <Button
+              variant="ghost-inset"
+              size="xs"
+              aria-pressed={!mapOpen}
+              className="aria-pressed:bg-background aria-pressed:shadow-xs"
+              onClick={() => setMapOpen(false)}
+            >
+              {t('taskMap.board', 'Agent board')}
+            </Button>
+          </div>
+          <span className="text-2xs text-muted-foreground @max-md:hidden">
             {t('dashboardPopout.total', '{{count}} total', {
-              count: visibleCards.length
+              count: mapOpen ? snapshot.cards.length : visibleCards.length
             })}
           </span>
-          {onClose ? (
+          {onClose && !mapOpen ? (
             <Badge variant="compactMuted" className="min-w-0 shrink @max-sm:hidden">
               <span className="truncate">
                 {t('dashboardPopout.overWorkspace', 'Over your workspace')}
@@ -266,36 +293,49 @@ export function AgentKanbanBoard({
             </div>
           ) : null}
         </div>
-        <AgentDashboardToolbar
-          cards={visibleCards}
-          filterOptions={snapshot.filterOptions}
-          filteredCount={visibleBuckets.reduce(
-            (count, bucket) => count + lanes[bucket].indexes.length,
-            0
-          )}
-          query={query}
-          onQueryChange={setQuery}
-          filters={filters}
-          onFiltersChange={setFilters}
-          searchInputRef={searchInputRef}
-        />
-        <div className="scrollbar-sleek flex min-h-0 flex-1 overflow-x-auto p-3">
-          {/* Auto margins center the capped board and collapse during horizontal overflow. */}
-          <div className="mx-auto flex w-full max-w-[1280px] gap-3">
-            {visibleBuckets.map((bucket) => (
-              <KanbanColumn
-                key={bucket}
-                bucket={bucket}
-                cards={snapshot.cards}
-                lane={lanes[bucket]}
-                repoIconsByRepoId={snapshot.repoIconsByRepoId}
-                now={now}
-                dialogPaneKey={openedCard?.paneKey ?? null}
-                onOpenTerminal={handleOpenTerminal}
-              />
-            ))}
-          </div>
-        </div>
+        {mapOpen ? (
+          <ProjectTaskMap
+            snapshot={snapshot}
+            activeRepoId={activeRepoId}
+            onRevealTab={onRevealAgent}
+            searchInputRef={searchInputRef}
+            onOpenTerminal={handleOpenTerminal}
+            onOpenWorkspace={onOpenWorkspace}
+          />
+        ) : (
+          <>
+            <AgentDashboardToolbar
+              cards={visibleCards}
+              filterOptions={snapshot.filterOptions}
+              filteredCount={visibleBuckets.reduce(
+                (count, bucket) => count + lanes[bucket].indexes.length,
+                0
+              )}
+              query={query}
+              onQueryChange={setQuery}
+              filters={filters}
+              onFiltersChange={setFilters}
+              searchInputRef={searchInputRef}
+            />
+            <div className="scrollbar-sleek flex min-h-0 flex-1 overflow-x-auto p-3">
+              {/* Auto margins center the capped board and collapse during horizontal overflow. */}
+              <div className="mx-auto flex w-full max-w-[1280px] gap-3">
+                {visibleBuckets.map((bucket) => (
+                  <KanbanColumn
+                    key={bucket}
+                    bucket={bucket}
+                    cards={snapshot.cards}
+                    lane={lanes[bucket]}
+                    repoIconsByRepoId={snapshot.repoIconsByRepoId}
+                    now={now}
+                    dialogPaneKey={openedCard?.paneKey ?? null}
+                    onOpenTerminal={handleOpenTerminal}
+                  />
+                ))}
+              </div>
+            </div>
+          </>
+        )}
         <AgentTerminalDialog
           card={dialogCard}
           onOpenChange={handleDialogOpenChange}
