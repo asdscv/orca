@@ -16,10 +16,10 @@ type Props = {
 }
 
 function fileState(entry: TaskFileEntry, t: Translate) {
-  if ('area' in entry && entry.area === 'untracked') {
-    return t('taskFlow.untracked', 'Untracked')
-  }
-  switch (entry.status) {
+  const status = 'area' in entry && entry.area === 'untracked' ? 'untracked' : entry.status
+  switch (status) {
+    case 'untracked':
+      return t('taskFlow.untracked', 'Untracked')
     case 'added':
       return t('taskFlow.added', 'Added')
     case 'deleted':
@@ -28,7 +28,7 @@ function fileState(entry: TaskFileEntry, t: Translate) {
       return t('taskFlow.renamed', 'Renamed')
     case 'copied':
       return t('taskFlow.copied', 'Copied')
-    default:
+    case 'modified':
       return t('taskFlow.modified', 'Modified')
   }
 }

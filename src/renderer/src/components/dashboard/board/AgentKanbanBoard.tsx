@@ -74,7 +74,9 @@ function DashboardViewSwitch({
         </Button>
       </div>
       <span className="text-2xs text-muted-foreground @max-md:hidden">
-        {t('taskMap.agents', '{{count}} agents', { count })}
+        {mapOpen
+          ? t('taskMap.agents', '{{count}} agents', { count })
+          : t('dashboardPopout.total', '{{count}} total', { count })}
       </span>
     </>
   )
