@@ -15,6 +15,7 @@ import {
 } from '../../../../../shared/agent-status/presentation/dashboard-snapshot'
 import { dashboardBucketLabel } from '../dashboard-bucket-label'
 import type { TaskRow } from './project-task-map'
+import { PlanPreview } from './TaskPlan'
 
 export type TaskMapActions = {
   onOpenTerminal: (card: DashboardCard) => void
@@ -23,9 +24,9 @@ export type TaskMapActions = {
 
 export function taskName(card: DashboardCard): string {
   return (
-    card.conversationName ||
     card.task ||
     card.lastUserMessage ||
+    card.conversationName ||
     formatAgentTypeLabel(card.agentType)
   )
 }
@@ -181,6 +182,7 @@ export function WorkspaceNode({
           </span>
         )}
       </span>
+      {row.plan && <PlanPreview plan={row.plan} />}
     </span>
   )
   return onOpenWorkspace ? (

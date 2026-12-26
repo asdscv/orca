@@ -4,14 +4,14 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { useTranslate, type Translate } from '@/i18n/use-translate'
 import type { DashboardWorkspace } from '../../../../../shared/agent-status/presentation/dashboard-snapshot'
-import type { GitCommitCompareSummary } from '../../../../../shared/git/diff/git-diff-compare-types'
+import type { FileComparison } from './task-review'
 import { groupTaskFiles, type TaskFileEntry, type taskChanges } from './task-file-groups'
 import { TaskPatch } from './TaskPatch'
 
 type Props = {
   workspace: DashboardWorkspace
   changes: ReturnType<typeof taskChanges>
-  commit?: GitCommitCompareSummary
+  comparison?: FileComparison
   observedAt?: number
 }
 
@@ -33,7 +33,7 @@ function fileState(entry: TaskFileEntry, t: Translate) {
   }
 }
 
-export function TaskChangeTree({ workspace, changes, commit, observedAt }: Props) {
+export function TaskChangeTree({ workspace, changes, comparison, observedAt }: Props) {
   const t = useTranslate()
   const [query, search] = useState('')
   const [selectedFolder, setFolder] = useState<string | null>(null)
@@ -164,7 +164,7 @@ export function TaskChangeTree({ workspace, changes, commit, observedAt }: Props
                           key={observedAt}
                           entry={entry}
                           workspace={workspace}
-                          commit={commit}
+                          comparison={comparison}
                         />
                       )}
                     </div>

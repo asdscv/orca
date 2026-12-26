@@ -28,6 +28,7 @@ import type { AgentSubjectReadIntent } from '@/attention/agent-subject-read-acti
 import { createDashboardBoardProjection, type DashboardLane } from './agent-board-projection'
 import { dashboardCardIndex } from '../snapshot/dashboard-card-changes'
 import { dashboardBucketLabel } from '@/components/dashboard/dashboard-bucket-label'
+import type { TaskPlans } from '../map/project-task-map'
 
 /** Relay acknowledgments to the main renderer; optional calls tolerate dev-HMR preload skew until restart. */
 function ackAgentViaPopoutRelay(paneKey: string, intent: AgentSubjectReadIntent): void {
@@ -73,11 +74,13 @@ function DashboardViewSwitch({
           {t('taskMap.board', 'Agent board')}
         </Button>
       </div>
-      <span className="text-2xs text-muted-foreground @max-md:hidden">
-        {mapOpen
-          ? t('taskMap.agents', '{{count}} agents', { count })
-          : t('dashboardPopout.total', '{{count}} total', { count })}
-      </span>
+      {(!mapOpen || count > 0) && (
+        <span className="text-2xs text-muted-foreground @max-md:hidden">
+          {mapOpen
+            ? t('taskMap.agents', '{{count}} agents', { count })
+            : t('dashboardPopout.total', '{{count}} total', { count })}
+        </span>
+      )}
     </>
   )
 }
@@ -144,6 +147,7 @@ function KanbanColumn({
 
 type AgentKanbanBoardProps = {
   snapshot: DashboardSnapshot
+  plans?: TaskPlans
   activeRepoId?: string | null
   connections?: React.ReactNode
   onNewTask?: (workspace: DashboardWorkspace) => void
@@ -169,6 +173,7 @@ export function AgentKanbanBoard({
   activeRepoId,
   connections,
   onNewTask,
+  plans,
   onOpenWorkspace,
   containerClassName = 'h-screen w-screen',
   onAckAgent = ackAgentViaPopoutRelay,
@@ -333,6 +338,7 @@ export function AgentKanbanBoard({
             {connections}
             <ProjectTaskMap
               snapshot={snapshot}
+              plans={plans}
               now={now}
               onNewTask={onNewTask}
               activeRepoId={activeRepoId}

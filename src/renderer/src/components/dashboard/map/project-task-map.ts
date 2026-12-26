@@ -2,6 +2,7 @@ import {
   DASHBOARD_BUCKET_ORDER,
   type DashboardBucket,
   type DashboardCard,
+  type DashboardRevealAgentArgs,
   type DashboardSnapshot,
   type DashboardWorkspace
 } from '../../../../../shared/agent-status/presentation/dashboard-snapshot'
@@ -11,12 +12,16 @@ import {
   toComposedSearchQuery
 } from '../../../../../shared/quick-open/quick-open-path-search'
 import { EMPTY_DASHBOARD_FILTERS, matchesDashboardCard } from '../board/agent-board-filtering'
+import type { TaskBrief } from './task-progress'
 
 type TaskNode = {
   key: string
   workspace: DashboardWorkspace
   agents: DashboardCard[]
+  plan?: TaskBrief
 }
+
+export type TaskPlans = ReadonlyMap<DashboardWorkspace, TaskBrief>
 
 export type Project = {
   id: string
@@ -30,7 +35,7 @@ function workspaceKey(workspace: DashboardWorkspace, id = workspace.worktreeId):
   return JSON.stringify([workspace.repoId, workspace.executionHostId, id])
 }
 
-export function projectTasks(snapshot: DashboardSnapshot): Project[] {
+export function projectTasks(snapshot: DashboardSnapshot, plans?: TaskPlans): Project[] {
   const projects = new Map<string, Project>()
   const nodes = new Map<string, TaskNode>()
   function add(workspace: DashboardWorkspace): TaskNode {
@@ -52,7 +57,7 @@ export function projectTasks(snapshot: DashboardSnapshot): Project[] {
       projects.set(id, project)
     }
     project.hosts.add(workspace.hostLabel || workspace.hostKind)
-    const node: TaskNode = { key, workspace, agents: [] }
+    const node: TaskNode = { key, workspace, agents: [], plan: plans?.get(workspace) }
     nodes.set(key, node)
     project.nodes.push(node)
     return node
@@ -77,6 +82,16 @@ export function projectTasks(snapshot: DashboardSnapshot): Project[] {
   return [...projects.values()]
 }
 
+export function orderProjects(projects: Project[], pins: ReadonlySet<string>) {
+  const weight = (project: Project) =>
+    pins.has(project.id)
+      ? 0
+      : project.nodes.some((node) => node.workspace.workspaceKind === 'worktree')
+        ? 1
+        : 2
+  return projects.toSorted((a, b) => weight(a) - weight(b))
+}
+
 function priority(node: TaskNode): number {
   let rank = DASHBOARD_BUCKET_ORDER.length
   for (const agent of node.agents) {
@@ -91,12 +106,20 @@ export type TaskRow = TaskNode & {
   tabs: NonNullable<DashboardWorkspace['terminalTabs']>
 }
 
+export function terminalTarget(
+  workspace: DashboardWorkspace,
+  tabId: string
+): DashboardRevealAgentArgs {
+  const { repoId, worktreeId, executionHostId } = workspace
+  return { repoId, worktreeId, executionHostId, tabId, leafId: null }
+}
+
 export function taskRows(
   project: Project,
   search: string,
   filter: DashboardBucket | null
 ): TaskRow[] {
-  const query = toComposedSearchQuery(search.trim())
+  const terms = [...new Set(search.trim().split(/\s+/).filter(Boolean))].map(toComposedSearchQuery)
   const nodes = new Map<string, TaskRow>()
   const parents = new Map<string, string>()
   const available = new Map(project.nodes.map((node) => [node.key, node.workspace]))
@@ -107,6 +130,7 @@ export function taskRows(
       w.repoName,
       w.branch,
       w.taskTitle,
+      node.plan?.next,
       w.hostLabel,
       w.hostKind,
       w.workspaceStatusLabel,
@@ -115,14 +139,16 @@ export function taskRows(
       .filter(Boolean)
       .join(' ')
       .toLowerCase()
-    const matched =
-      !query.lower ||
-      text.includes(query.lower) ||
-      (query.composed !== null && composeQuickOpenText(text).includes(query.composed))
+    // A query can span workspace and session fields, but never two different sessions.
+    const remaining = terms.filter(
+      ({ lower, composed }) =>
+        !text.includes(lower) &&
+        (composed === null || !composeQuickOpenText(text).includes(composed))
+    )
     const agents = node.agents.filter(
       (card) =>
         (!filter || card.bucket === filter) &&
-        (matched || matchesDashboardCard(card, query, EMPTY_DASHBOARD_FILTERS))
+        remaining.every((term) => matchesDashboardCard(card, term, EMPTY_DASHBOARD_FILTERS))
     )
     const claimedTabs = new Set(node.agents.map((card) => card.tabId))
     const tabs = filter
@@ -130,12 +156,14 @@ export function taskRows(
       : (w.terminalTabs ?? []).filter(
           (tab) =>
             !claimedTabs.has(tab.id) &&
-            (matched ||
-              tab.title.toLowerCase().includes(query.lower) ||
-              (query.composed !== null &&
-                composeQuickOpenText(tab.title.toLowerCase()).includes(query.composed)))
+            remaining.every(
+              ({ lower, composed }) =>
+                tab.title.toLowerCase().includes(lower) ||
+                (composed !== null &&
+                  composeQuickOpenText(tab.title.toLowerCase()).includes(composed))
+            )
         )
-    if ((!matched || filter) && !agents.length && !tabs.length) {
+    if ((remaining.length || filter) && !agents.length && !tabs.length) {
       continue
     }
     nodes.set(key, { ...node, agents, tabs, depth: 0 })

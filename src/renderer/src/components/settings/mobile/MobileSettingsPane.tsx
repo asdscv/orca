@@ -19,9 +19,7 @@ import { useAppStoreKey } from '@/store/use-app-store-keys'
 import { MobileRelayBetaNotice } from '../../mobile/pairing/MobileRelayBetaNotice'
 import { openAppHttpLink } from '@/lib/browser/navigation/app-http-link-open'
 import { appStoreActions } from '@/store/actions'
-
-const ORCA_IOS_APP_STORE_URL = 'https://apps.apple.com/app/orca-ide/id6766130217'
-const ORCA_ANDROID_APK_URL = 'https://orca.dev/download/android'
+import { ORCA_ANDROID_APK_URL, ORCA_IOS_APP_STORE_URL } from './mobile-downloads'
 
 export function MobileSettingsPane({
   hostScope = LOCAL_SETTINGS_HOST_SCOPE

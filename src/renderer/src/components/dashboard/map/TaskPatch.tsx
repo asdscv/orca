@@ -3,21 +3,20 @@ import { Loader2 } from 'lucide-react'
 import { useTranslate } from '@/i18n/use-translate'
 import { cn } from '@/lib/class-names'
 import {
+  getRuntimeGitBranchDiff,
   getRuntimeGitCommitDiff,
   getRuntimeGitDiff
 } from '@/runtime/source-control/git/runtime-git-diff-client'
 import type { DashboardWorkspace } from '../../../../../shared/agent-status/presentation/dashboard-snapshot'
-import type {
-  GitCommitCompareSummary,
-  GitDiffResult
-} from '../../../../../shared/git/diff/git-diff-compare-types'
+import type { GitDiffResult } from '../../../../../shared/git/diff/git-diff-compare-types'
+import type { FileComparison } from './task-review'
 import type { TaskFileEntry } from './task-file-groups'
 import { taskGitContext } from './use-task-git'
 
 type Props = {
   workspace: DashboardWorkspace
   entry: TaskFileEntry
-  commit?: GitCommitCompareSummary
+  comparison?: FileComparison
 }
 type Line = { kind: '+' | '-'; line: number; text: string }
 type Preview = { lines: Line[]; limited: boolean } | 'binary' | 'limit' | 'failed' | 'pending'
@@ -74,14 +73,16 @@ async function preview(diff: GitDiffResult): Promise<Preview> {
   return { lines, limited }
 }
 
-export function TaskPatch({ workspace, entry, commit }: Props) {
+export function TaskPatch({ workspace, entry, comparison }: Props) {
   const t = useTranslate()
   const [data, show] = useState<Preview>('pending')
   const { worktreeId, executionHostId, workspaceKind } = workspace
   const { path, oldPath } = entry
   const staged = 'area' in entry && entry.area === 'staged'
-  const oid = commit?.commitOid
-  const parent = commit?.parentOid
+  const oid = comparison && 'commitOid' in comparison ? comparison.commitOid : undefined
+  const parent = comparison && 'parentOid' in comparison ? comparison.parentOid : undefined
+  const base = comparison && 'baseOid' in comparison ? comparison.baseOid : undefined
+  const head = comparison && 'headOid' in comparison ? comparison.headOid : undefined
   useEffect(() => {
     let current = true
     const read = async (): Promise<Preview> => {
@@ -90,6 +91,10 @@ export function TaskPatch({ workspace, entry, commit }: Props) {
         return 'failed'
       }
       const file = { filePath: path, oldPath }
+      if (head && base) {
+        const compare = { baseOid: base, baseRef: base, headOid: head, mergeBase: base }
+        return preview(await getRuntimeGitBranchDiff(context, { ...file, compare }))
+      }
       const diff = oid
         ? await getRuntimeGitCommitDiff(context, { ...file, commitOid: oid, parentOid: parent })
         : await getRuntimeGitDiff(context, { ...file, staged })
@@ -110,7 +115,7 @@ export function TaskPatch({ workspace, entry, commit }: Props) {
     return () => {
       current = false
     }
-  }, [worktreeId, executionHostId, workspaceKind, path, oldPath, staged, oid, parent])
+  }, [worktreeId, executionHostId, workspaceKind, path, oldPath, staged, oid, parent, head, base])
   return (
     <div
       className="my-1 min-w-0 rounded-md border bg-card p-2 text-2xs text-muted-foreground"

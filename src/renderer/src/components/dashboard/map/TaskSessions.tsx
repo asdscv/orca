@@ -2,6 +2,7 @@ import { useState } from 'react'
 import {
   ArrowUpRight,
   Bot,
+  ChevronDown,
   ChevronRight,
   CornerDownRight,
   MessagesSquare,
@@ -23,9 +24,11 @@ import { dashboardBucketLabel } from '../dashboard-bucket-label'
 import { taskName, type TaskMapActions } from './TaskMapNodes'
 import { orderedSessions } from './task-flow-model'
 import type { TaskRow } from './project-task-map'
+import { terminalTarget } from './project-task-map'
 
 type Props = Pick<TaskMapActions, 'onOpenTerminal'> & {
   task: TaskRow
+  initialPaneKey?: string
   onRevealTab: (args: DashboardRevealAgentArgs) => void
 }
 
@@ -119,14 +122,16 @@ function Step({ label, body }: { label: string; body: string }) {
   )
 }
 
-export function TaskSessions({ task, onOpenTerminal, onRevealTab }: Props) {
+export function TaskSessions({ task, initialPaneKey, onOpenTerminal, onRevealTab }: Props) {
   const t = useTranslate()
-  const [pane, setPane] = useState<string | null>(null)
+  const [pane, setPane] = useState<string | false | undefined>(initialPaneKey)
   const agents = orderedSessions(task.agents)
   const focused =
-    agents.find((row) => row.card.paneKey === pane)?.card ??
-    agents.find((row) => row.card.bucket === 'attention')?.card ??
-    agents[0]?.card
+    pane === false
+      ? undefined
+      : (agents.find((row) => row.card.paneKey === pane)?.card ??
+        agents.find((row) => row.card.bucket === 'attention')?.card ??
+        agents[0]?.card)
   const { workspace, tabs } = task
   return (
     <section className="min-w-0">
@@ -146,10 +151,10 @@ export function TaskSessions({ task, onOpenTerminal, onRevealTab }: Props) {
             <div key={card.paneKey} style={{ marginInlineStart: Math.min(3, depth) * 12 }}>
               <Button
                 variant={selected ? 'secondary' : 'outline'}
-                aria-pressed={selected}
+                aria-expanded={selected}
                 size="sm"
                 className="h-auto w-full min-w-0 justify-start text-left"
-                onClick={() => setPane(card.paneKey)}
+                onClick={() => setPane(selected ? false : card.paneKey)}
               >
                 <span className="flex min-w-0 flex-1 flex-col gap-1 py-1.5">
                   <span className="flex items-center gap-1.5 text-2xs">
@@ -159,6 +164,7 @@ export function TaskSessions({ task, onOpenTerminal, onRevealTab }: Props) {
                     <span className="ml-auto flex items-center gap-1">
                       <AgentStateDot state={dashboardCardDisplayState(card)} />
                       {dashboardBucketLabel(card.bucket, t)}
+                      {selected ? <ChevronDown /> : <ChevronRight />}
                     </span>
                   </span>
                   {!selected && (
@@ -178,15 +184,7 @@ export function TaskSessions({ task, onOpenTerminal, onRevealTab }: Props) {
             variant="outline"
             size="sm"
             className="w-full min-w-0 justify-start"
-            onClick={() =>
-              onRevealTab({
-                repoId: workspace.repoId,
-                worktreeId: workspace.worktreeId,
-                executionHostId: workspace.executionHostId,
-                tabId: tab.id,
-                leafId: null
-              })
-            }
+            onClick={() => onRevealTab(terminalTarget(workspace, tab.id))}
           >
             <SquareTerminal />
             <span className="truncate">{tab.title || t('taskMap.terminal', 'Terminal')}</span>

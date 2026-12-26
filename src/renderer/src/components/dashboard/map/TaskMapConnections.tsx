@@ -14,6 +14,8 @@ import {
   type PublicKnownRuntimeEnvironment
 } from '../../../../../shared/remote-runtime/host-catalog/runtime-environments'
 
+import { PhoneSetup } from './PhoneSetup'
+
 function routeLabel(server: PublicKnownRuntimeEnvironment) {
   if (server.sshAccess || server.orcadDeployment) {
     return 'SSH'
@@ -76,12 +78,13 @@ function ConnectionRow({ server }: { server: PublicKnownRuntimeEnvironment }) {
           <span className="truncate">{route}</span>
         </span>
       )}
-      <div className="ml-auto flex items-center gap-2">
+      <div className="ml-auto flex flex-wrap items-center justify-end gap-1">
         {ms !== null && connected && (
           <span className="text-2xs text-muted-foreground tabular-nums">
             {t('taskMap.response', 'Check took {{ms}} ms', { ms })}
           </span>
         )}
+        {route?.startsWith('WSS') && <PhoneSetup name={server.name} route={route} />}
         <Button size="xs" variant="ghost-inset" onClick={() => void check()} disabled={checking}>
           <RefreshCw className={checking ? 'animate-spin' : undefined} />
           {connected || probing

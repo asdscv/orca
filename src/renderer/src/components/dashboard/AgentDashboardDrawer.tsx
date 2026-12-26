@@ -54,7 +54,7 @@ function AgentDashboardDrawerBody({
   onFocusHandoff: () => void
   onMenuOpenChange: (open: boolean) => void
 }): React.JSX.Element {
-  const snapshot = useLiveDashboardSnapshot()
+  const { snapshot, plans } = useLiveDashboardSnapshot()
   const t = useTranslate()
   const activeRepoId = useAppStoreKey('activeRepoId')
   useAgentDashboardTelemetry('in_window')
@@ -68,10 +68,10 @@ function AgentDashboardDrawerBody({
       if (revealDashboardAgent(args)) {
         onFocusHandoff()
       } else {
-        onClose()
+        toast.error(t('taskMap.unavailable', 'The workspace is no longer available on this host.'))
       }
     },
-    [onClose, onFocusHandoff]
+    [t, onFocusHandoff]
   )
 
   // Hand off to pop-out mode instead of retaining a drawer inconsistent with the setting.
@@ -83,6 +83,7 @@ function AgentDashboardDrawerBody({
   return (
     <AgentKanbanBoard
       snapshot={snapshot}
+      plans={plans}
       activeRepoId={activeRepoId}
       connections={<TaskMapConnections />}
       onNewTask={(workspace) => {
@@ -214,11 +215,13 @@ export function AgentDashboardDrawer({
       if (document.querySelector(AGENT_BOARD_ESCAPE_BLOCKING_OVERLAY_SELECTOR)) {
         return
       }
-      const flowBack = boardRef.current?.querySelector<HTMLButtonElement>('[data-task-flow-back]')
-      if (flowBack) {
+      const localDismiss = boardRef.current?.querySelector<HTMLButtonElement>(
+        '[data-task-flow-back], [data-task-search-clear]'
+      )
+      if (localDismiss) {
         event.preventDefault()
         event.stopPropagation()
-        flowBack.click()
+        localDismiss.click()
         return
       }
       event.preventDefault()

@@ -18,10 +18,12 @@ import { taskName, type TaskMapActions } from './TaskMapNodes'
 import { taskNeighbors } from './task-flow-model'
 import { TaskSessions } from './TaskSessions'
 import { TaskGitTrail } from './TaskGitTrail'
+import { TaskPlan } from './TaskPlan'
 import type { TaskRow } from './project-task-map'
 
 type Props = TaskMapActions & {
   task: TaskRow
+  initialPaneKey?: string
   rows: TaskRow[]
   onRevealTab: (args: DashboardRevealAgentArgs) => void
   onSelect: (row: TaskRow) => void
@@ -30,6 +32,7 @@ type Props = TaskMapActions & {
 
 export function TaskFlow({
   task,
+  initialPaneKey,
   rows,
   onSelect,
   onBack,
@@ -162,7 +165,15 @@ export function TaskFlow({
             </div>
           )}
           <div className="grid min-w-0 gap-x-5 @xl:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
-            <TaskSessions task={task} onOpenTerminal={onOpenTerminal} onRevealTab={onRevealTab} />
+            <div className="min-w-0">
+              <TaskSessions
+                task={task}
+                initialPaneKey={initialPaneKey}
+                onOpenTerminal={onOpenTerminal}
+                onRevealTab={onRevealTab}
+              />
+              {w.workspaceKind === 'worktree' && onOpenWorkspace && <TaskPlan workspace={w} />}
+            </div>
             {w.workspaceKind === 'worktree' && onOpenWorkspace && (
               <TaskGitTrail key={w.branch} workspace={w} />
             )}

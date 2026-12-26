@@ -18,10 +18,14 @@ import type {
 } from '../../../../../shared/agent-status/presentation/dashboard-snapshot'
 import { SessionNode, WorkspaceNode, type TaskMapActions } from './TaskMapNodes'
 import type { projectSections } from './project-task-map'
+import { terminalTarget } from './project-task-map'
+import { ProjectPin, QuickProject } from './QuickProject'
 
 type Props = TaskMapActions & {
   now: number
   active: boolean
+  pinned: boolean
+  onTogglePin: () => void
   section: ReturnType<typeof projectSections>[number]
   byPane: Map<string, DashboardCard>
   onRevealTab: (args: DashboardRevealAgentArgs) => void
@@ -33,6 +37,8 @@ export function ProjectSection({
   section,
   now,
   active,
+  pinned,
+  onTogglePin,
   byPane,
   onOpenWorkspace,
   onOpenTerminal,
@@ -46,7 +52,27 @@ export function ProjectSection({
   const Toggle = folded ? ChevronRight : ChevronDown
   const target = rows.find((row) => row.workspace.workspaceKind === 'worktree')?.workspace
   const canCreate =
-    target && rows.every((row) => row.workspace.executionHostId === target.executionHostId)
+    target && project.nodes.every((row) => row.workspace.executionHostId === target.executionHostId)
+  const only = rows.length === 1 && project.nodes.length === 1 ? rows[0] : undefined
+  if (
+    only &&
+    !project.nodes[0].agents.length &&
+    (only.workspace.terminalTabs?.length ?? 0) <= 1 &&
+    !only.workspace.review
+  ) {
+    return (
+      <QuickProject
+        row={only}
+        active={active}
+        pinned={pinned}
+        onTogglePin={onTogglePin}
+        onRevealTab={onRevealTab}
+        onOpenWorkspace={onOpenWorkspace}
+        onInspect={onInspect}
+        onNewTask={onNewTask}
+      />
+    )
+  }
   return (
     <section className="mb-3 min-w-0" aria-label={project.name}>
       <div className="mb-2 flex flex-wrap items-center gap-1.5 border-b pb-2">
@@ -61,18 +87,26 @@ export function ProjectSection({
           <Folder />
           <span className="truncate font-semibold">{project.name}</span>
         </Button>
+        <ProjectPin name={project.name} pinned={pinned} onToggle={onTogglePin} />
         {active && (
           <span className="text-2xs text-muted-foreground">
             {t('taskMap.active', 'Current project')}
           </span>
         )}
         <span className="text-2xs text-muted-foreground tabular-nums">
-          {t('taskMap.summary', '{{spaces}} workspaces · {{sessions}} agents', {
-            spaces: rows.length,
-            sessions: section.agents
-          })}
-          {' · '}
-          {t('taskMap.terminals', '{{count}} terminals', { count: section.terminals })}
+          {section.agents > 0
+            ? t('taskMap.summary', '{{spaces}} workspaces · {{sessions}} agents', {
+                spaces: rows.length,
+                sessions: section.agents
+              })
+            : t('taskAccess.workspaces', '{{count}} workspaces', { count: rows.length })}
+          {section.terminals > 0 && (
+            <>
+              {' '}
+              {' · '}
+              {t('taskMap.terminals', '{{count}} terminals', { count: section.terminals })}
+            </>
+          )}
         </span>
         {onNewTask && canCreate && target && (
           <Button className="ml-auto" size="xs" variant="outline" onClick={() => onNewTask(target)}>
@@ -148,15 +182,7 @@ export function ProjectSection({
                           variant="outline"
                           size="sm"
                           className="min-h-12 w-full min-w-0 justify-start"
-                          onClick={() =>
-                            onRevealTab({
-                              repoId: row.workspace.repoId,
-                              worktreeId: row.workspace.worktreeId,
-                              executionHostId: row.workspace.executionHostId,
-                              tabId: card.id,
-                              leafId: null
-                            })
-                          }
+                          onClick={() => onRevealTab(terminalTarget(row.workspace, card.id))}
                         >
                           <SquareTerminal className="size-4 text-muted-foreground" />
                           <span className="truncate">

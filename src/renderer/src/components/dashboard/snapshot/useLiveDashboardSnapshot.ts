@@ -5,7 +5,9 @@ import { useAppStoreKey } from '@/store/use-app-store-keys'
 import { recomputeOn } from '@/lib/recompute-on'
 import { readLiveRuntimePaneTitlesRecord } from '@/store/keyed-subscriptions/live-tab-title-store'
 import { useStructuredChatTabNames } from '@/runtime/native-chat/naming/structured-chat-name-observation'
-import type { DashboardSnapshot } from '../../../../../shared/agent-status/presentation/dashboard-snapshot'
+import type { DashboardWorkspace } from '../../../../../shared/agent-status/presentation/dashboard-snapshot'
+import { findIndexedWorktreeOwnerForHost } from '@/lib/workspace/ownership/worktree-runtime-owner-index'
+import { taskBrief, type TaskBrief } from '../map/task-progress'
 import { buildDashboardSnapshot } from './build-dashboard-snapshot'
 import { createDashboardSnapshotReuse } from './dashboard-snapshot-reuse'
 import { useShownTitlesVersion } from './use-shown-titles-version'
@@ -16,7 +18,7 @@ import {
 } from '@/store/workspaces/catalog/workspace-record-fields'
 
 /** Build in-window snapshots from the store; pop-out windows instead receive the bridge’s serialized version of the same builder. */
-export function useLiveDashboardSnapshot(): DashboardSnapshot {
+export function useLiveDashboardSnapshot() {
   const repos = useAppStoreKey('repos')
   const worktreeLineageById = useAppStoreKey('worktreeLineageById')
   const worktreesByRepo = useAppStore((s) => selectWorktreesByRepo(s))
@@ -73,7 +75,7 @@ export function useLiveDashboardSnapshot(): DashboardSnapshot {
   const activeWorktreeId = useAppStoreKey('activeWorktreeId')
   const activeWorkspaceExecutionHostId = useAppStoreKey('activeWorkspaceExecutionHostId')
 
-  return useMemo(
+  const snapshot = useMemo(
     // Read the clock when the freshness epoch invalidates this memo, matching row derivation.
     () =>
       buildDashboardSnapshot(
@@ -157,4 +159,24 @@ export function useLiveDashboardSnapshot(): DashboardSnapshot {
       liveTitlesVersion
     ]
   )
+  // Keep notes in the main window and out of the serialized dashboard bridge.
+  const plans = useMemo(() => {
+    const result = new Map<DashboardWorkspace, TaskBrief>()
+    for (const w of snapshot.workspaces ?? []) {
+      if (w.workspaceKind !== 'worktree') {
+        continue
+      }
+      const owner = findIndexedWorktreeOwnerForHost(
+        worktreesByRepo,
+        w.worktreeId,
+        w.executionHostId
+      )
+      const plan = owner?.repoId === w.repoId && owner.comment ? taskBrief(owner.comment) : null
+      if (plan) {
+        result.set(w, plan)
+      }
+    }
+    return result
+  }, [snapshot.workspaces, worktreesByRepo])
+  return { snapshot, plans }
 }

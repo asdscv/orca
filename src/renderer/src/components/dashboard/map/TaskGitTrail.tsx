@@ -4,6 +4,7 @@ import {
   ArrowDown,
   ArrowUp,
   Check,
+  GitCompareArrows,
   ChevronRight,
   Files,
   GitCommitHorizontal,
@@ -32,15 +33,18 @@ import {
 } from '../../../../../shared/git/history/git-history-graph'
 import { taskGitContext, useTaskGit } from './use-task-git'
 import { TaskChangeTree } from './TaskChangeTree'
+import { ReviewMarker, SinceCommit } from './TaskReview'
 import { taskChanges } from './task-file-groups'
 
 function CommitFiles({
   workspace,
   commit,
+  onCompare,
   onBack
 }: {
   workspace: DashboardWorkspace
   commit: GitHistoryItem
+  onCompare?: () => void
   onBack: () => void
 }) {
   const t = useTranslate()
@@ -82,6 +86,12 @@ function CommitFiles({
           {formatGitHistoryTimestamp(commit.timestamp, getIntlLocaleForCopy('taskFlow.history'))}
         </div>
         <p className="font-medium wrap-anywhere">{commit.subject}</p>
+        {onCompare && (
+          <Button size="xs" variant="outline" onClick={onCompare}>
+            <GitCompareArrows />
+            {t('taskAccess.toHead', 'Compare with latest')}
+          </Button>
+        )}
         {commit.parentIds.length > 1 && (
           <p className="text-2xs text-muted-foreground">
             {t('taskFlow.firstParent', 'Merge compared with its first parent')}
@@ -94,7 +104,7 @@ function CommitFiles({
         <TaskChangeTree
           workspace={workspace}
           changes={taskChanges(result.entries)}
-          commit={result.summary}
+          comparison={result.summary}
         />
       ) : (
         <p className="text-xs text-muted-foreground">
@@ -106,14 +116,17 @@ function CommitFiles({
 }
 
 function Trail({
+  observedAt,
   workspace,
   history
 }: {
   workspace: DashboardWorkspace
   history: GitHistoryResult
+  observedAt: number
 }) {
   const t = useTranslate()
   const [selected, setSelected] = useState<string | null>(null)
+  const [base, compare] = useState<string | null>(null)
   const rows = useMemo(() => {
     const items = history.items.slice(0, 12)
     const index = new Map(items.map((item) => [item.id, item]))
@@ -128,17 +141,33 @@ function Trail({
     )
   }, [history])
   const picked = rows.find((row) => row.historyItem.id === selected)?.historyItem
+  const head = rows[0]?.historyItem.id
+  if (base && head && base !== head) {
+    return (
+      <SinceCommit
+        workspace={workspace}
+        key={JSON.stringify([base, head])}
+        base={base}
+        head={head}
+        onBack={() => {
+          compare(null)
+          setSelected(null)
+        }}
+      />
+    )
+  }
   if (picked) {
     return (
       <CommitFiles
         key={picked.id}
         workspace={workspace}
         commit={picked}
+        onCompare={head && picked.id !== head ? () => compare(picked.id) : undefined}
         onBack={() => setSelected(null)}
       />
     )
   }
-  if (!rows.length) {
+  if (!head) {
     return (
       <p className="text-xs text-muted-foreground">{t('taskFlow.noCommits', 'No commits yet')}</p>
     )
@@ -150,6 +179,7 @@ function Trail({
   const locale = getIntlLocaleForCopy('taskFlow.history')
   return (
     <div className="min-w-0 @container rounded-lg border bg-card p-2">
+      <ReviewMarker workspace={workspace} head={head} onCompare={compare} />
       {rows.map((row) => {
         const item = row.historyItem
         return (
@@ -173,7 +203,9 @@ function Trail({
               </span>
               <span className="truncate font-normal">{item.subject}</span>
               <span className="ml-auto shrink-0 text-2xs font-normal text-muted-foreground">
-                {formatGitHistoryAge(item.timestamp, locale)}
+                {item.timestamp && Math.abs(observedAt - item.timestamp) < 60_000
+                  ? t('taskMap.now', 'Just updated')
+                  : formatGitHistoryAge(item.timestamp, locale)}
               </span>
               <ChevronRight className="size-3" />
             </Button>
@@ -266,7 +298,7 @@ export function TaskGitTrail({ workspace }: { workspace: DashboardWorkspace }) {
           </TabsContent>
           <TabsContent value="history">
             {history ? (
-              <Trail workspace={workspace} history={history} />
+              <Trail observedAt={snapshot.checkedAt} workspace={workspace} history={history} />
             ) : (
               <p className="text-xs text-muted-foreground">{missing}</p>
             )}
