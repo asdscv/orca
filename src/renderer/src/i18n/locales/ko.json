@@ -26135,6 +26135,7 @@
     }
   },
   "taskMap": {
+    "refreshFailed": "프로젝트를 새로고침하지 못했습니다",
     "all": "전체 프로젝트",
     "newTask": "새 작업",
     "terminals": "터미널 {{count}}개",

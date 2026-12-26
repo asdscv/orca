@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { toast } from 'sonner'
 import { Cable, CircleCheck, CircleDashed, CloudOff, Globe, RefreshCw } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { useTranslate } from '@/i18n/use-translate'
@@ -48,14 +49,13 @@ function ConnectionRow({ server }: { server: PublicKnownRuntimeEnvironment }) {
   async function check() {
     setChecking(true)
     setMs(null)
-    try {
-      const start = performance.now()
-      if (await connectRuntimeHostAndReloadProjects(server.id)) {
-        setMs(Math.round(performance.now() - start))
-      }
-    } finally {
-      setChecking(false)
-    }
+    const start = performance.now()
+    const refreshed = await connectRuntimeHostAndReloadProjects(server.id).catch(() => {
+      toast.error(t('taskMap.refreshFailed', 'Could not refresh projects'))
+      return false
+    })
+    setMs(refreshed ? Math.round(performance.now() - start) : null)
+    setChecking(false)
   }
   return (
     <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 text-xs">

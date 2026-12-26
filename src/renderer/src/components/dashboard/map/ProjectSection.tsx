@@ -71,92 +71,88 @@ export function ProjectSection({
           </Button>
         )}
       </div>
-      {!folded && (
-        <>
-          {' '}
-          {rows.map((row) => (
+      {!folded &&
+        rows.map((row) => (
+          <div
+            key={row.key}
+            className="relative ml-2 pb-3 pl-5 before:absolute before:top-0 before:bottom-0 before:left-0 before:border-l last:before:bottom-auto last:before:h-6"
+          >
+            <div className="absolute top-6 left-0 w-5 border-t" />
             <div
-              key={row.key}
-              className="relative ml-2 pb-3 pl-5 before:absolute before:top-0 before:bottom-0 before:left-0 before:border-l last:before:bottom-auto last:before:h-6"
+              className="relative grid min-w-0 items-start gap-2 @xl:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] @xl:gap-7"
+              style={{ marginInlineStart: Math.min(row.depth, 3) * 12 }}
             >
-              <div className="absolute top-6 left-0 w-5 border-t" />
-              <div
-                className="relative grid min-w-0 items-start gap-2 @xl:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] @xl:gap-7"
-                style={{ marginInlineStart: Math.min(row.depth, 3) * 12 }}
-              >
-                {row.depth > 0 && (
-                  <div
-                    className="absolute top-6 right-full border-t"
-                    style={{ width: Math.min(row.depth, 3) * 12 }}
-                  />
-                )}
-                <WorkspaceNode row={row} onOpenWorkspace={onOpenWorkspace} />
-                {row.agents.length || row.tabs.length ? (
-                  <div className="relative ml-3 flex min-w-0 flex-col gap-2 @xl:ml-0">
-                    {[...row.agents, ...row.tabs].map((card, index) => (
-                      <div
-                        key={'paneKey' in card ? card.paneKey : card.id}
-                        className="relative min-w-0"
-                      >
-                        <span
-                          aria-hidden
-                          className={cn(
-                            'absolute top-6 right-full w-2 border-t @xl:w-3.5',
-                            index === 0 && '@xl:w-7'
-                          )}
-                        />
-                        <span
-                          aria-hidden
-                          className={cn(
-                            'absolute right-[calc(100%+0.5rem)] border-l @xl:right-[calc(100%+0.875rem)]',
-                            index === 0 ? '-top-2 @xl:top-6' : '-top-2',
-                            index === row.agents.length + row.tabs.length - 1 ? 'h-8' : 'bottom-0',
-                            row.agents.length + row.tabs.length === 1 && '@xl:hidden'
-                          )}
-                        />
-                        {'paneKey' in card ? (
-                          <SessionNode
-                            now={now}
-                            card={card}
-                            parent={card.parentPaneKey ? byPane.get(card.parentPaneKey) : undefined}
-                            onOpenTerminal={onOpenTerminal}
-                          />
-                        ) : (
-                          <Button
-                            variant="outline"
-                            size="sm"
-                            className="min-h-12 w-full min-w-0 justify-start"
-                            onClick={() =>
-                              onRevealTab({
-                                repoId: row.workspace.repoId,
-                                worktreeId: row.workspace.worktreeId,
-                                executionHostId: row.workspace.executionHostId,
-                                tabId: card.id,
-                                leafId: null
-                              })
-                            }
-                          >
-                            <SquareTerminal className="size-4 text-muted-foreground" />
-                            <span className="truncate">
-                              {card.title || t('taskMap.terminal', 'Terminal')}
-                            </span>
-                            <ArrowUpRight className="ml-auto size-3.5 text-muted-foreground" />
-                          </Button>
+              {row.depth > 0 && (
+                <div
+                  className="absolute top-6 right-full border-t"
+                  style={{ width: Math.min(row.depth, 3) * 12 }}
+                />
+              )}
+              <WorkspaceNode row={row} onOpenWorkspace={onOpenWorkspace} />
+              {row.agents.length || row.tabs.length ? (
+                <div className="relative ml-3 flex min-w-0 flex-col gap-2 @xl:ml-0">
+                  {[...row.agents, ...row.tabs].map((card, index) => (
+                    <div
+                      key={'paneKey' in card ? card.paneKey : card.id}
+                      className="relative min-w-0"
+                    >
+                      <span
+                        aria-hidden
+                        className={cn(
+                          'absolute top-6 right-full w-2 border-t @xl:w-3.5',
+                          index === 0 && '@xl:w-7'
                         )}
-                      </div>
-                    ))}
-                  </div>
-                ) : (
-                  <div className="relative hidden items-center gap-2 pt-4 text-2xs text-muted-foreground @xl:flex">
-                    <span className="absolute top-6 right-[calc(100%+0.5rem)] w-5 border-t border-dashed" />
-                    {t('taskMap.noAgent', 'No sessions')}
-                  </div>
-                )}
-              </div>
+                      />
+                      <span
+                        aria-hidden
+                        className={cn(
+                          'absolute right-[calc(100%+0.5rem)] border-l @xl:right-[calc(100%+0.875rem)]',
+                          index === 0 ? '-top-2 @xl:top-6' : '-top-2',
+                          index === row.agents.length + row.tabs.length - 1 ? 'h-8' : 'bottom-0',
+                          row.agents.length + row.tabs.length === 1 && '@xl:hidden'
+                        )}
+                      />
+                      {'paneKey' in card ? (
+                        <SessionNode
+                          now={now}
+                          card={card}
+                          parent={card.parentPaneKey ? byPane.get(card.parentPaneKey) : undefined}
+                          onOpenTerminal={onOpenTerminal}
+                        />
+                      ) : (
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          className="min-h-12 w-full min-w-0 justify-start"
+                          onClick={() =>
+                            onRevealTab({
+                              repoId: row.workspace.repoId,
+                              worktreeId: row.workspace.worktreeId,
+                              executionHostId: row.workspace.executionHostId,
+                              tabId: card.id,
+                              leafId: null
+                            })
+                          }
+                        >
+                          <SquareTerminal className="size-4 text-muted-foreground" />
+                          <span className="truncate">
+                            {card.title || t('taskMap.terminal', 'Terminal')}
+                          </span>
+                          <ArrowUpRight className="ml-auto size-3.5 text-muted-foreground" />
+                        </Button>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <div className="relative hidden items-center gap-2 pt-4 text-2xs text-muted-foreground @xl:flex">
+                  <span className="absolute top-6 right-[calc(100%+0.5rem)] w-5 border-t border-dashed" />
+                  {t('taskMap.noAgent', 'No sessions')}
+                </div>
+              )}
             </div>
-          ))}
-        </>
-      )}
+          </div>
+        ))}
     </section>
   )
 }
