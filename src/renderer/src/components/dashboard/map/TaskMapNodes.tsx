@@ -12,12 +12,13 @@ import {
   type DashboardWorkspace
 } from '../../../../../shared/agent-status/presentation/dashboard-snapshot'
 import { dashboardBucketLabel } from '../dashboard-bucket-label'
-
 import type { TaskRow } from './project-task-map'
+
 export type TaskMapActions = {
   onOpenTerminal: (card: DashboardCard) => void
   onOpenWorkspace?: (workspace: DashboardWorkspace) => void
 }
+
 function taskName(card: DashboardCard): string {
   return (
     card.conversationName ||
@@ -37,52 +38,54 @@ export function SessionNode({
   const detail = card.askSummary || card.lastAgentMessage
   return (
     <Button
-      variant="ghost-inset"
-      className="h-auto w-full min-w-0 flex-col items-stretch gap-1 rounded-xl border bg-card px-3 py-2 text-left whitespace-normal shadow-xs"
+      variant="outline"
+      className="h-auto w-full min-w-0 flex-col items-stretch text-left whitespace-normal"
       onClick={() => onOpenTerminal(card)}
     >
-      <span className="flex min-w-0 items-center gap-1.5 text-xs">
-        <AgentTypeIcon agentType={card.agentType} size={14} />
-        <span className="truncate">{formatAgentTypeLabel(card.agentType)}</span>
-        <span className="ml-auto flex shrink-0 items-center gap-1 text-2xs text-muted-foreground">
-          <span aria-hidden="true">
-            <AgentStateDot state={dashboardCardDisplayState(card)} unread={card.unseen} />
-          </span>
-          {dashboardBucketLabel(card.bucket, t)}
-        </span>
-      </span>
-      {parent ? (
-        <span className="flex min-w-0 items-center gap-1 text-2xs text-muted-foreground">
-          <CornerDownRight className="size-3" />
-          <span className="truncate">
-            {t('taskMap.from', 'From {{name}}', { name: taskName(parent) })}
-          </span>
-        </span>
-      ) : null}
-      <span className="line-clamp-2 text-[13px] wrap-anywhere">{name}</span>
-      {detail && detail !== name ? (
-        <span
-          className={cn(
-            'line-clamp-2 text-xs font-normal wrap-anywhere',
-            card.askSummary ? 'text-foreground' : 'text-muted-foreground'
-          )}
-        >
-          {detail}
-        </span>
-      ) : null}
-      {card.subagents?.length ? (
-        <span className="ml-1 flex flex-col border-l pl-2">
-          {card.subagents.map((child) => (
-            <span
-              className="flex min-w-0 items-center gap-1 py-0.5 text-xs font-normal"
-              key={child.id}
-            >
-              <AgentStateDot state={child.failed ? 'failed' : child.dotState} />
-              <span className="truncate">{child.name}</span>
+      <span className="flex min-w-0 flex-col gap-1">
+        <span className="flex min-w-0 items-center gap-1.5 text-xs">
+          <AgentTypeIcon agentType={card.agentType} size={14} />
+          <span className="truncate">{formatAgentTypeLabel(card.agentType)}</span>
+          <span className="ml-auto flex shrink-0 items-center gap-1 text-2xs text-muted-foreground">
+            <span aria-hidden="true">
+              <AgentStateDot state={dashboardCardDisplayState(card)} unread={card.unseen} />
             </span>
-          ))}
+            {dashboardBucketLabel(card.bucket, t)}
+          </span>
         </span>
-      ) : null}
+        {parent ? (
+          <span className="flex min-w-0 items-center gap-1 text-2xs text-muted-foreground">
+            <CornerDownRight className="size-3" />
+            <span className="truncate">
+              {t('taskMap.from', 'From {{name}}', { name: taskName(parent) })}
+            </span>
+          </span>
+        ) : null}
+        <span className="line-clamp-2 text-[13px] wrap-anywhere">{name}</span>
+        {detail && detail !== name ? (
+          <span
+            className={cn(
+              'line-clamp-2 text-xs font-normal wrap-anywhere',
+              card.askSummary ? 'text-foreground' : 'text-muted-foreground'
+            )}
+          >
+            {detail}
+          </span>
+        ) : null}
+        {card.subagents?.length ? (
+          <span className="ml-1 flex flex-col border-l pl-2">
+            {card.subagents.map((child) => (
+              <span
+                className="flex min-w-0 items-center gap-1 py-0.5 text-xs font-normal"
+                key={child.id}
+              >
+                <AgentStateDot state={child.failed ? 'failed' : child.dotState} />
+                <span className="truncate">{child.name}</span>
+              </span>
+            ))}
+          </span>
+        ) : null}
+      </span>
     </Button>
   )
 }
@@ -99,7 +102,7 @@ export function WorkspaceNode({
   const title = w.taskTitle || w.worktreeName
   const sameBranch = w.branch === title
   const body = (
-    <>
+    <span className="flex min-w-0 flex-col gap-1.5">
       {row.parent ? (
         <span className="flex items-center gap-1 text-2xs text-muted-foreground">
           <CornerDownRight className="size-3" />
@@ -158,15 +161,17 @@ export function WorkspaceNode({
           </span>
         )}
       </span>
-    </>
+    </span>
   )
-  const classes =
-    'flex h-auto min-w-0 w-full flex-col items-stretch gap-1.5 rounded-xl border bg-card px-3 py-2.5 text-left whitespace-normal shadow-xs'
   return onOpenWorkspace ? (
-    <Button className={classes} variant="ghost-inset" onClick={() => onOpenWorkspace(w)}>
+    <Button
+      className="h-auto min-w-0 w-full flex-col items-stretch text-left whitespace-normal"
+      variant="outline"
+      onClick={() => onOpenWorkspace(w)}
+    >
       {body}
     </Button>
   ) : (
-    <div className={classes}>{body}</div>
+    <div className="min-w-0 rounded-xl border bg-card px-3 py-2.5 shadow-xs">{body}</div>
   )
 }

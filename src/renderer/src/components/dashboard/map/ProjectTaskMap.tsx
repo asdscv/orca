@@ -14,14 +14,79 @@ import {
   type DashboardRevealAgentArgs
 } from '../../../../../shared/agent-status/presentation/dashboard-snapshot'
 import { dashboardBucketLabel } from '../dashboard-bucket-label'
-
 import { projectTasks, taskRows } from './project-task-map'
 import { SessionNode, WorkspaceNode, type TaskMapActions } from './TaskMapNodes'
+
 type Props = TaskMapActions & {
   snapshot: DashboardSnapshot
   activeRepoId?: string | null
   onRevealTab: (args: DashboardRevealAgentArgs) => void
   searchInputRef: React.RefObject<HTMLInputElement | null>
+}
+
+function MapToolbar({
+  counts,
+  filter,
+  setFilter,
+  search,
+  setSearch,
+  searchInputRef
+}: Pick<Props, 'searchInputRef'> & {
+  counts: Record<DashboardBucket, number>
+  filter: DashboardBucket | null
+  setFilter: (bucket: DashboardBucket | null) => void
+  search: string
+  setSearch: (search: string) => void
+}) {
+  const t = useTranslate()
+  return (
+    <div className="flex shrink-0 flex-wrap items-center gap-2 border-b px-3 py-2">
+      <div className="relative min-w-36 flex-1">
+        <Search className="pointer-events-none absolute top-2 left-2.5 size-3.5 text-muted-foreground" />
+        <Input
+          ref={searchInputRef}
+          value={search}
+          onChange={(event) => setSearch(event.target.value)}
+          placeholder={t('taskMap.search', 'Find a task, branch or agent')}
+          aria-label={t('taskMap.search', 'Find a task, branch or agent')}
+          density="compact"
+          inset="leadingIcon"
+          adornment="trailing"
+          className="h-8"
+        />
+        {search && (
+          <Button
+            size="icon-xs"
+            variant="ghost-inset"
+            aria-label={t('dashboardPopout.search.clear', 'Clear search')}
+            className="absolute top-1 right-1"
+            onClick={() => {
+              setSearch('')
+              searchInputRef.current?.focus()
+            }}
+          >
+            <X />
+          </Button>
+        )}
+      </div>
+      <div className="flex flex-wrap items-center gap-0.5">
+        {DASHBOARD_BUCKET_ORDER.map((bucket) => (
+          <Button
+            key={bucket}
+            size="xs"
+            variant={filter === bucket ? 'secondary' : 'ghost-muted-inset'}
+            aria-pressed={filter === bucket}
+            onClick={() => setFilter(filter === bucket ? null : bucket)}
+          >
+            <span aria-hidden="true">
+              <AgentStateDot state={bucket === 'attention' ? 'waiting' : bucket} title={null} />
+            </span>
+            {dashboardBucketLabel(bucket, t)} <span className="tabular-nums">{counts[bucket]}</span>
+          </Button>
+        ))}
+      </div>
+    </div>
+  )
 }
 
 export function ProjectTaskMap({
@@ -67,7 +132,7 @@ export function ProjectTaskMap({
         selectProject(id)
         reset()
       }}
-      className="@container min-h-0 flex-1 gap-0"
+      className="@container min-h-0 flex-1"
     >
       <div className="scrollbar-sleek shrink-0 overflow-x-auto px-3 pt-3 pb-1">
         <TabsList aria-label={t('taskMap.projects', 'Projects')} size="sm">
@@ -94,51 +159,14 @@ export function ProjectTaskMap({
         </TabsList>
       </div>
       <TabsContent value={current.id} key={current.id} className="flex min-h-0 flex-1 flex-col">
-        <div className="flex shrink-0 flex-wrap items-center gap-2 border-b px-3 py-2">
-          <div className="relative min-w-36 flex-1">
-            <Search className="pointer-events-none absolute top-2 left-2.5 size-3.5 text-muted-foreground" />
-            <Input
-              ref={searchInputRef}
-              value={search}
-              onChange={(event) => setSearch(event.target.value)}
-              placeholder={t('taskMap.search', 'Find a task, branch or agent')}
-              aria-label={t('taskMap.search', 'Find a task, branch or agent')}
-              className="h-8 pr-7 pl-8 text-xs md:text-xs"
-            />
-            {search && (
-              <Button
-                size="icon-xs"
-                variant="ghost-inset"
-                aria-label={t('dashboardPopout.search.clear', 'Clear search')}
-                className="absolute top-1 right-1"
-                onClick={() => {
-                  setSearch('')
-                  searchInputRef.current?.focus()
-                }}
-              >
-                <X />
-              </Button>
-            )}
-          </div>
-          <div className="flex flex-wrap items-center gap-0.5">
-            {DASHBOARD_BUCKET_ORDER.map((bucket) => (
-              <Button
-                key={bucket}
-                size="xs"
-                variant="ghost-inset"
-                aria-pressed={filter === bucket}
-                onClick={() => setFilter(filter === bucket ? null : bucket)}
-                className="gap-1 text-muted-foreground aria-pressed:bg-accent aria-pressed:text-foreground"
-              >
-                <span aria-hidden="true">
-                  <AgentStateDot state={bucket === 'attention' ? 'waiting' : bucket} title={null} />
-                </span>
-                {dashboardBucketLabel(bucket, t)}{' '}
-                <span className="tabular-nums">{current.counts[bucket]}</span>
-              </Button>
-            ))}
-          </div>
-        </div>
+        <MapToolbar
+          counts={current.counts}
+          filter={filter}
+          setFilter={setFilter}
+          search={search}
+          setSearch={setSearch}
+          searchInputRef={searchInputRef}
+        />
         <div className="scrollbar-sleek min-h-0 flex-1 overflow-y-auto bg-muted/20">
           <div className="mx-auto max-w-5xl px-4 py-4">
             <div className="mb-3 flex items-center gap-2 text-xs font-semibold">
@@ -203,8 +231,9 @@ export function ProjectTaskMap({
                             />
                           ) : (
                             <Button
-                              variant="ghost-inset"
-                              className="h-auto min-h-12 w-full min-w-0 justify-start gap-2 rounded-xl border bg-card px-3 text-xs shadow-xs"
+                              variant="outline"
+                              size="sm"
+                              className="min-h-12 w-full min-w-0 justify-start"
                               onClick={() =>
                                 onRevealTab({
                                   repoId: row.workspace.repoId,

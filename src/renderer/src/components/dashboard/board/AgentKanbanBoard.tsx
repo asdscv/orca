@@ -39,6 +39,49 @@ function revealAgentViaPopoutRelay(args: AgentRevealArgs): void {
   void window.api.dashboard.revealAgent?.(args)
 }
 
+function DashboardViewSwitch({
+  mapOpen,
+  setMapOpen,
+  count
+}: {
+  mapOpen: boolean
+  setMapOpen: (open: boolean) => void
+  count: number
+}) {
+  const t = useTranslate()
+  return (
+    <>
+      <div
+        role="group"
+        aria-label={t('dashboard.sidebar.dashboardLabel', 'Agent Dashboard')}
+        className="flex shrink-0 gap-0.5 rounded-lg bg-muted p-0.5"
+      >
+        <Button
+          variant={mapOpen ? 'outline' : 'ghost-muted-inset'}
+          size="xs"
+          aria-pressed={mapOpen}
+          onClick={() => setMapOpen(true)}
+        >
+          {t('taskMap.title', 'Task map')}
+        </Button>
+        <Button
+          variant={!mapOpen ? 'outline' : 'ghost-muted-inset'}
+          size="xs"
+          aria-pressed={!mapOpen}
+          onClick={() => setMapOpen(false)}
+        >
+          {t('taskMap.board', 'Agent board')}
+        </Button>
+      </div>
+      <span className="text-2xs text-muted-foreground @max-md:hidden">
+        {t('dashboardPopout.total', '{{count}} total', {
+          count
+        })}
+      </span>
+    </>
+  )
+}
+
 function KanbanColumn({
   bucket,
   cards,
@@ -239,31 +282,11 @@ export function AgentKanbanBoard({
         className={cn('relative flex flex-col bg-background text-foreground', containerClassName)}
       >
         <div className="@container flex shrink-0 items-center gap-2 border-b border-border px-4 py-2.5">
-          <div className="flex shrink-0 gap-0.5 rounded-lg bg-muted p-0.5">
-            <Button
-              variant="ghost-inset"
-              size="xs"
-              aria-pressed={mapOpen}
-              className="aria-pressed:bg-background aria-pressed:shadow-xs"
-              onClick={() => setMapOpen(true)}
-            >
-              {t('taskMap.title', 'Task map')}
-            </Button>
-            <Button
-              variant="ghost-inset"
-              size="xs"
-              aria-pressed={!mapOpen}
-              className="aria-pressed:bg-background aria-pressed:shadow-xs"
-              onClick={() => setMapOpen(false)}
-            >
-              {t('taskMap.board', 'Agent board')}
-            </Button>
-          </div>
-          <span className="text-2xs text-muted-foreground @max-md:hidden">
-            {t('dashboardPopout.total', '{{count}} total', {
-              count: mapOpen ? snapshot.cards.length : visibleCards.length
-            })}
-          </span>
+          <DashboardViewSwitch
+            mapOpen={mapOpen}
+            setMapOpen={setMapOpen}
+            count={mapOpen ? snapshot.cards.length : visibleCards.length}
+          />
           {onClose && !mapOpen ? (
             <Badge variant="compactMuted" className="min-w-0 shrink @max-sm:hidden">
               <span className="truncate">
