@@ -1,4 +1,5 @@
 import WebSocket from 'ws'
+import { runtimeWebSocketOptions } from './runtime-websocket-options'
 import { abortSignalReason } from '../../concurrency/abort-signal-reason'
 import { closeRemoteRuntimeSocket } from '../remote-runtime-socket-close'
 import type { PairedRuntimeConnection } from '../pairing/paired-runtime-connection'
@@ -8,14 +9,8 @@ import {
 } from '../remote-runtime-client-handshake'
 import type { RemoteRuntimeClientHandshake } from '../remote-runtime-client-framing'
 import { RemoteRuntimeClientError } from '../remote-runtime-client-error'
-import {
-  remoteRuntimeConnectFailureMessage,
-  remoteRuntimeConnectOptions
-} from '../remote-runtime-connect-bound'
-import {
-  isRemoteRuntimeBinaryFrameWithinLimit,
-  REMOTE_RUNTIME_MAX_WEBSOCKET_FRAME_BYTES
-} from '../remote-runtime-memory-limits'
+import { remoteRuntimeConnectFailureMessage } from '../remote-runtime-connect-bound'
+import { isRemoteRuntimeBinaryFrameWithinLimit } from '../remote-runtime-memory-limits'
 import { remoteRuntimeClientCapabilities } from '../remote-runtime-client-capabilities'
 import { RemoteRuntimeSubscriptionFrameRouter } from './remote-runtime-subscription-frame-router'
 import { RemoteRuntimeSubscriptionOutbound } from './remote-runtime-subscription-outbound'
@@ -200,12 +195,10 @@ export function dialRemoteRuntimeSubscription<TResult>({
       return
     }
     const perMessageDeflate = method === 'browser.screencast' ? false : options?.perMessageDeflate
-    const connectOptions = remoteRuntimeConnectOptions(
-      {
-        maxPayload: REMOTE_RUNTIME_MAX_WEBSOCKET_FRAME_BYTES,
-        ...(perMessageDeflate !== undefined ? { perMessageDeflate } : {})
-      },
-      options?.connectTimeoutMs
+    const connectOptions = runtimeWebSocketOptions(
+      connection.endpoint,
+      options?.connectTimeoutMs,
+      perMessageDeflate
     )
     try {
       ws = new WebSocket(connection.endpoint, connectOptions)

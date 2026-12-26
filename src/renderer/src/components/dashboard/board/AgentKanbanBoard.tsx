@@ -145,6 +145,8 @@ function KanbanColumn({
 type AgentKanbanBoardProps = {
   snapshot: DashboardSnapshot
   activeRepoId?: string | null
+  connections?: React.ReactNode
+  onNewTask?: (workspace: DashboardWorkspace) => void
   onOpenWorkspace?: (workspace: DashboardWorkspace) => void
   /** Fill the pop-out window or the in-window drawer’s host. */
   containerClassName?: string
@@ -165,6 +167,8 @@ type AgentKanbanBoardProps = {
 export function AgentKanbanBoard({
   snapshot,
   activeRepoId,
+  connections,
+  onNewTask,
   onOpenWorkspace,
   containerClassName = 'h-screen w-screen',
   onAckAgent = ackAgentViaPopoutRelay,
@@ -193,14 +197,14 @@ export function AgentKanbanBoard({
   )
   const [now, setNow] = useState(() => Date.now())
   useEffect(() => {
-    if (!hasRelativeTimestamps) {
+    if (!hasRelativeTimestamps && !(mapOpen && snapshot.cards.length > 0)) {
       return
     }
     return installWindowVisibilityInterval({
       run: () => setNow(Date.now()),
       intervalMs: 30_000
     })
-  }, [hasRelativeTimestamps])
+  }, [hasRelativeTimestamps, mapOpen, snapshot.cards.length])
 
   useEffect(() => {
     const handleSearchShortcut = (event: KeyboardEvent): void => {
@@ -317,14 +321,19 @@ export function AgentKanbanBoard({
           ) : null}
         </div>
         {mapOpen ? (
-          <ProjectTaskMap
-            snapshot={snapshot}
-            activeRepoId={activeRepoId}
-            onRevealTab={onRevealAgent}
-            searchInputRef={searchInputRef}
-            onOpenTerminal={handleOpenTerminal}
-            onOpenWorkspace={onOpenWorkspace}
-          />
+          <>
+            {connections}
+            <ProjectTaskMap
+              snapshot={snapshot}
+              now={now}
+              onNewTask={onNewTask}
+              activeRepoId={activeRepoId}
+              onRevealTab={onRevealAgent}
+              searchInputRef={searchInputRef}
+              onOpenTerminal={handleOpenTerminal}
+              onOpenWorkspace={onOpenWorkspace}
+            />
+          </>
         ) : (
           <>
             <AgentDashboardToolbar

@@ -28,6 +28,10 @@ import { useTranslate } from '@/i18n/use-translate'
 import { resolveSidebarDrawerLeftEdge } from '@/components/sidebar/chrome/sidebar-drawer-left-edge'
 import { selectAppRailWidth, selectWorkspaceListOpen } from '@/components/app-rail/app-rail-layout'
 import { appStoreActions } from '@/store/actions'
+import { TaskMapConnections } from './map/TaskMapConnections'
+import { getRepoExecutionHostId } from '../../../../shared/execution-host/execution-host'
+import { getRepoWorkspaceCreationTargetHint } from '@/lib/workspace/creation/project-host-workspace-target'
+import { toast } from 'sonner'
 
 // Nested interactive overlays own Escape before the companion sheet; exclude the sheet’s own role=dialog marker.
 const AGENT_BOARD_ESCAPE_BLOCKING_OVERLAY_SELECTOR = [
@@ -51,6 +55,7 @@ function AgentDashboardDrawerBody({
   onMenuOpenChange: (open: boolean) => void
 }): React.JSX.Element {
   const snapshot = useLiveDashboardSnapshot()
+  const t = useTranslate()
   const activeRepoId = useAppStoreKey('activeRepoId')
   useAgentDashboardTelemetry('in_window')
 
@@ -79,6 +84,27 @@ function AgentDashboardDrawerBody({
     <AgentKanbanBoard
       snapshot={snapshot}
       activeRepoId={activeRepoId}
+      connections={<TaskMapConnections />}
+      onNewTask={(workspace) => {
+        const { repos, projectHostSetups } = useAppStore.getState()
+        const repo = repos.find(
+          (item) =>
+            item.id === workspace.repoId &&
+            getRepoExecutionHostId(item) === workspace.executionHostId
+        )
+        if (!repo) {
+          toast.error(
+            t('taskMap.unavailable', 'The workspace is no longer available on this host.')
+          )
+          return
+        }
+        onFocusHandoff()
+        appStoreActions.openModal('new-workspace-composer', {
+          initialRepoId: repo.id,
+          initialWorkspaceTarget: getRepoWorkspaceCreationTargetHint(repo, projectHostSetups),
+          telemetrySource: 'sidebar'
+        })
+      }}
       // Let the companion sheet’s sidebar surface show through.
       containerClassName="h-full w-full bg-transparent"
       onAckAgent={handleAckAgent}

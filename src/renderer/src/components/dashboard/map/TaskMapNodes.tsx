@@ -3,6 +3,8 @@ import { AgentTypeIcon } from '@/components/agent/icons/agent-type-icon'
 import { AgentStateDot } from '@/components/agent/status/AgentStateDot'
 import { Button } from '@/components/ui/button'
 import { useTranslate } from '@/i18n/use-translate'
+import { getIntlLocaleForCopy } from '@/i18n/i18n'
+import { formatUiShortTimeAgo } from '@/i18n/short-time-ago'
 import { translateWorkspaceBoardStatusLabel } from '@/components/sidebar/workspace-status/presentation/workspace-board-status-label'
 import { cn } from '@/lib/class-names'
 import { formatAgentTypeLabel } from '../../../../../shared/agent-status/presentation/agent-type-label'
@@ -19,7 +21,7 @@ export type TaskMapActions = {
   onOpenWorkspace?: (workspace: DashboardWorkspace) => void
 }
 
-function taskName(card: DashboardCard): string {
+export function taskName(card: DashboardCard): string {
   return (
     card.conversationName ||
     card.task ||
@@ -31,8 +33,13 @@ function taskName(card: DashboardCard): string {
 export function SessionNode({
   card,
   parent,
+  now,
   onOpenTerminal
-}: Pick<TaskMapActions, 'onOpenTerminal'> & { card: DashboardCard; parent?: DashboardCard }) {
+}: Pick<TaskMapActions, 'onOpenTerminal'> & {
+  card: DashboardCard
+  parent?: DashboardCard
+  now: number
+}) {
   const t = useTranslate()
   const name = taskName(card)
   const detail = card.askSummary || card.lastAgentMessage
@@ -62,6 +69,19 @@ export function SessionNode({
           </span>
         ) : null}
         <span className="line-clamp-2 text-[13px] wrap-anywhere">{name}</span>
+        {card.stateChangedAt > 0 && (
+          <span className="text-2xs font-normal text-muted-foreground">
+            {now - card.stateChangedAt < 60_000
+              ? t('taskMap.now', 'Just updated')
+              : t('taskMap.changed', 'Status changed {{age}} ago', {
+                  age: formatUiShortTimeAgo(
+                    card.stateChangedAt,
+                    getIntlLocaleForCopy('taskMap.changed'),
+                    now
+                  )
+                })}
+          </span>
+        )}
         {detail && detail !== name ? (
           <span
             className={cn(

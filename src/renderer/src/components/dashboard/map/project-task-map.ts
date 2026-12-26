@@ -18,7 +18,7 @@ type TaskNode = {
   agents: DashboardCard[]
 }
 
-type Project = {
+export type Project = {
   id: string
   name: string
   hosts: Set<string>
@@ -167,4 +167,30 @@ export function taskRows(
     }
   }
   return rows
+}
+
+export function projectSections(
+  projects: Project[],
+  search: string,
+  filter: DashboardBucket | null,
+  sessionsOnly: boolean
+) {
+  return projects
+    .map((project) => {
+      const rows = taskRows(project, search, filter).filter(
+        (row) => !sessionsOnly || row.agents.length + row.tabs.length > 0
+      )
+      return {
+        project,
+        rows,
+        priority: rows.reduce(
+          (rank, row) => Math.min(rank, priority(row)),
+          DASHBOARD_BUCKET_ORDER.length
+        ),
+        agents: rows.reduce((count, row) => count + row.agents.length, 0),
+        terminals: rows.reduce((count, row) => count + row.tabs.length, 0)
+      }
+    })
+    .filter(({ rows }) => rows.length > 0)
+    .sort((a, b) => a.priority - b.priority)
 }
