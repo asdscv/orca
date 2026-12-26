@@ -27305,7 +27305,8 @@
     "getQr": "Open the mobile pairing QR code on the computer above.",
     "helper": "If you installed the helper on this Mac, press ⌘ Space and search for Orca Mobile QR.",
     "scanPhone": "Tap “Scan QR code” in Orca Mobile. Check the computer name and connect.",
-    "private": "Keep this code private. Pair each phone with its own code."
+    "private": "Keep this code private. Pair each phone with its own code.",
+    "iphone": "iPhone"
   },
   "taskFlow": {
     "title": "Task diagram",
