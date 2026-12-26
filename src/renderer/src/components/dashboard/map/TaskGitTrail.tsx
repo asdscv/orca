@@ -34,6 +34,9 @@ import {
 import { taskGitContext, useTaskGit } from './use-task-git'
 import { TaskChangeTree } from './TaskChangeTree'
 import { ReviewMarker, SinceCommit } from './TaskReview'
+import type { TaskMapSession } from './task-map-session'
+import { TaskHandoff } from './TaskHandoff'
+import type { TaskRow } from './project-task-map'
 import { taskChanges } from './task-file-groups'
 
 function CommitFiles({
@@ -76,7 +79,7 @@ function CommitFiles({
   }, [id, worktreeId, workspaceKind, executionHostId])
   return (
     <div className="min-w-0">
-      <Button size="xs" variant="ghost-inset" onClick={onBack}>
+      <Button data-task-git-back="" size="xs" variant="ghost-inset" onClick={onBack}>
         <ArrowLeft />
         {t('taskFlow.history', 'Recent commits')}
       </Button>
@@ -216,9 +219,10 @@ function Trail({
   )
 }
 
-export function TaskGitTrail({ workspace }: { workspace: DashboardWorkspace }) {
+export function TaskGitTrail({ task, session }: { task: TaskRow; session: TaskMapSession }) {
+  const { workspace } = task
   const t = useTranslate()
-  const { snapshot, pending, refresh } = useTaskGit(workspace)
+  const { snapshot, pending, refresh } = useTaskGit(workspace, session)
   const [section, selectSection] = useState<string | null>(null)
   const changes = useMemo(() => taskChanges(snapshot?.status?.entries ?? []), [snapshot])
   const { status, history } = snapshot ?? {}
@@ -226,7 +230,7 @@ export function TaskGitTrail({ workspace }: { workspace: DashboardWorkspace }) {
   const selected = section ?? (changes.files.length || !history ? 'changes' : 'history')
   const missing = t('taskFlow.unknown', 'Could not read Git data on this host')
   return (
-    <section className="min-w-0">
+    <section className="min-w-0" aria-busy={pending}>
       <div className="ml-5 h-5 border-l" />
       <header className="mb-2 flex min-h-6 min-w-0 flex-wrap items-center gap-x-2">
         <h4 className="flex items-center gap-1.5 text-xs font-semibold">
@@ -244,17 +248,21 @@ export function TaskGitTrail({ workspace }: { workspace: DashboardWorkspace }) {
             {upstream.behind}
           </span>
         )}
-        <Button
-          variant="ghost-muted-inset"
-          className="ml-auto"
-          size="xs"
-          disabled={pending}
-          onClick={refresh}
-          title={snapshot ? formatGitHistoryTimestamp(snapshot.checkedAt) : undefined}
-        >
-          {pending ? <Loader2 className="size-4 animate-spin" /> : <RefreshCw />}
-          {t('taskFlow.refresh', 'Refresh Git')}
-        </Button>
+        <div className="ml-auto flex flex-wrap items-center gap-1">
+          <TaskHandoff task={task} snapshot={snapshot} changes={changes} pending={pending} />
+          <Button
+            variant="ghost-muted-inset"
+            size="xs"
+            disabled={pending}
+            onClick={refresh}
+            title={snapshot ? formatGitHistoryTimestamp(snapshot.checkedAt) : undefined}
+          >
+            {pending ? <Loader2 className="size-4 animate-spin" /> : <RefreshCw />}
+            {pending && snapshot
+              ? t('taskAccess.updating', 'Updating last result')
+              : t('taskFlow.refresh', 'Refresh Git')}
+          </Button>
+        </div>
       </header>
       {snapshot ? (
         <Tabs value={selected} onValueChange={selectSection} className="min-w-0">

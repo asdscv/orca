@@ -316,7 +316,9 @@ export function AgentKanbanBoard({
               {onClose ? (
                 <span className="mr-1 flex items-center gap-1 text-2xs text-muted-foreground @max-sm:hidden">
                   <ShortcutKeyCombo keys={['Esc']} size="compact" />
-                  {t('dashboardPopout.escClose', 'Close')}
+                  {mapOpen
+                    ? t('taskAccess.backClose', 'Back or close')
+                    : t('dashboardPopout.escClose', 'Close')}
                 </span>
               ) : null}
               {headerActions}

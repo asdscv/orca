@@ -20,6 +20,7 @@ import {
   taskRows,
   type TaskPlans
 } from './project-task-map'
+import { createTaskMapSession } from './task-map-session'
 import { TaskFlow } from './TaskFlow'
 import type { TaskMapActions } from './TaskMapNodes'
 import { WaitingSessions } from './WaitingSessions'
@@ -47,6 +48,7 @@ export function ProjectTaskMap({
   onOpenWorkspace
 }: Props) {
   const t = useTranslate()
+  const [session] = useState(createTaskMapSession)
   const { pins, toggle } = usePinnedProjects()
   const projects = useMemo(
     () => orderProjects(projectTasks(snapshot, plans), pins),
@@ -74,16 +76,27 @@ export function ProjectTaskMap({
   }, [focused, projects])
   const task = rows.find((row) => row.key === focused?.key)
   const [sessionsOnly, setSessionsOnly] = useState(false)
+  const [pendingOnly, setPendingOnly] = useState(false)
   const [search, setSearch] = useState('')
   const [filter, setFilter] = useState<DashboardBucket | null>(null)
   const current = projects.find((p) => p.id === projectId)
   const selectedTab = current ? `project:${current.id}` : 'overview'
   const sections = useMemo(
-    () => projectSections(current ? [current] : projects, search, filter, sessionsOnly),
-    [current, projects, search, filter, sessionsOnly]
+    () =>
+      projectSections(current ? [current] : projects, search, filter, sessionsOnly, {
+        pins,
+        pendingOnly
+      }),
+    [current, projects, search, filter, sessionsOnly, pins, pendingOnly]
   )
   const counts = { attention: 0, working: 0, done: 0, idle: 0 }
+  let pendingCount = 0
   for (const project of current ? [current] : projects) {
+    for (const node of project.nodes) {
+      if (node.plan) {
+        pendingCount += node.plan.total - node.plan.completed
+      }
+    }
     for (const bucket of DASHBOARD_BUCKET_ORDER) {
       counts[bucket] += project.counts[bucket]
     }
@@ -108,6 +121,7 @@ export function ProjectTaskMap({
     setFilter(null)
     setSearch('')
     setSessionsOnly(false)
+    setPendingOnly(false)
   }
   if (!projects.length) {
     return (
@@ -164,6 +178,7 @@ export function ProjectTaskMap({
         {task && (
           <TaskFlow
             key={task.key}
+            session={session}
             task={task}
             initialPaneKey={focused?.paneKey}
             rows={rows}
@@ -191,6 +206,9 @@ export function ProjectTaskMap({
                 (node) => !node.agents.length && !node.workspace.terminalTabs?.length
               )
             )}
+            pendingCount={pendingCount}
+            pendingOnly={pendingOnly}
+            togglePending={() => setPendingOnly((value) => !value)}
             sessionsOnly={sessionsOnly}
             toggleSessions={() => setSessionsOnly((value) => !value)}
             filter={filter}
@@ -222,7 +240,9 @@ export function ProjectTaskMap({
               ))}
               {!sections.length && (
                 <div className="flex flex-col items-center gap-3 py-12 text-xs text-muted-foreground">
-                  {t('taskMap.noMatch', 'No matching tasks')}
+                  {pendingOnly && pendingCount === 0
+                    ? t('taskAccess.empty', 'No steps left on your checklists.')
+                    : t('taskMap.noMatch', 'No matching tasks')}
                   <Button variant="outline" size="sm" onClick={reset}>
                     {t('taskMap.reset', 'Reset filters')}
                   </Button>

@@ -215,9 +215,13 @@ export function AgentDashboardDrawer({
       if (document.querySelector(AGENT_BOARD_ESCAPE_BLOCKING_OVERLAY_SELECTOR)) {
         return
       }
-      const localDismiss = boardRef.current?.querySelector<HTMLButtonElement>(
-        '[data-task-flow-back], [data-task-search-clear]'
-      )
+      const board = boardRef.current
+      const localDismiss =
+        board?.querySelector<HTMLButtonElement>('[data-task-patch-close]') ??
+        board?.querySelector<HTMLButtonElement>('[data-task-file-search-clear]') ??
+        board?.querySelector<HTMLButtonElement>('[data-task-file-filter-clear]') ??
+        board?.querySelector<HTMLButtonElement>('[data-task-git-back]') ??
+        board?.querySelector<HTMLButtonElement>('[data-task-flow-back], [data-task-search-clear]')
       if (localDismiss) {
         event.preventDefault()
         event.stopPropagation()

@@ -42,7 +42,7 @@ export function SinceCommit({ workspace, head, base, onBack }: Selection & { onB
   const range = ready ? reviewRange(ready.summary, base, head) : null
   return (
     <div className="min-w-0">
-      <Button variant="ghost-inset" size="xs" onClick={onBack}>
+      <Button data-task-git-back="" variant="ghost-inset" size="xs" onClick={onBack}>
         <ArrowLeft />
         {t('taskFlow.history', 'Recent commits')}
       </Button>

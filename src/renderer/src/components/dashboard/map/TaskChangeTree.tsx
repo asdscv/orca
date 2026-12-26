@@ -1,11 +1,16 @@
-import { useMemo, useState } from 'react'
-import { ChevronDown, ChevronRight, FileCode2, Folder, Search } from 'lucide-react'
+import { useMemo, useRef, useState } from 'react'
+import { ChevronDown, ChevronRight, FileCode2, Folder, Search, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { useTranslate, type Translate } from '@/i18n/use-translate'
 import type { DashboardWorkspace } from '../../../../../shared/agent-status/presentation/dashboard-snapshot'
 import type { FileComparison } from './task-review'
-import { groupTaskFiles, type TaskFileEntry, type taskChanges } from './task-file-groups'
+import {
+  groupTaskFiles,
+  type ChangeFilter,
+  type TaskFileEntry,
+  type taskChanges
+} from './task-file-groups'
 import { TaskPatch } from './TaskPatch'
 
 type Props = {
@@ -36,27 +41,78 @@ function fileState(entry: TaskFileEntry, t: Translate) {
 export function TaskChangeTree({ workspace, changes, comparison, observedAt }: Props) {
   const t = useTranslate()
   const [query, search] = useState('')
+  const input = useRef<HTMLInputElement>(null)
+  const [area, filterBy] = useState<ChangeFilter | null>(null)
+  const filter = area && changes[area] ? area : null
+  const filters: { key: ChangeFilter; label: string }[] = [
+    {
+      key: 'conflicts',
+      label: t('taskFlow.conflicts', '{{count}} conflicts', { count: changes.conflicts })
+    },
+    { key: 'staged', label: t('taskFlow.index', '{{count}} staged', { count: changes.staged }) },
+    {
+      key: 'untracked',
+      label: t('taskAccess.newFiles', '{{count}} untracked', { count: changes.untracked })
+    }
+  ]
   const [selectedFolder, setFolder] = useState<string | null>(null)
   const folders = changes.folders.slice(0, 4)
   const folder =
     folders.length > 1 && folders.some(([name]) => name === selectedFolder) ? selectedFolder : null
   const [limit, show] = useState(32)
   const [picked, pick] = useState<string | null>(null)
-  const { groups, remaining } = useMemo(
-    () => groupTaskFiles(changes.files, query, limit, folder),
-    [changes.files, query, limit, folder]
+  const { groups, remaining, total } = useMemo(
+    () => groupTaskFiles(changes.files, query, limit, folder, filter),
+    [changes.files, query, limit, folder, filter]
   )
+  function resetSelection() {
+    pick(null)
+    show(32)
+  }
   return (
     <div className="min-w-0 space-y-2">
       <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-2xs text-muted-foreground tabular-nums">
-        <span>{t('taskFlow.files', '{{count}} files', { count: changes.files.length })}</span>
-        {changes.staged > 0 && (
-          <span>{t('taskFlow.index', '{{count}} staged', { count: changes.staged })}</span>
+        <span aria-live="polite">
+          {filter || query || folder
+            ? t('taskAccess.fileCount', '{{count}} of {{total}} files', {
+                count: total,
+                total: changes.files.length
+              })
+            : t('taskFlow.files', '{{count}} files', { count: changes.files.length })}
+        </span>
+        {filters.map(
+          ({ key, label }) =>
+            changes[key] > 0 && (
+              <Button
+                key={key}
+                size="xs"
+                variant={filter === key ? 'secondary' : 'ghost-muted-inset'}
+                aria-pressed={filter === key}
+                onClick={() => {
+                  filterBy(filter === key ? null : key)
+                  resetSelection()
+                }}
+              >
+                <span className={key === 'conflicts' ? 'text-destructive' : undefined}>
+                  {label}
+                </span>
+              </Button>
+            )
         )}
-        {changes.conflicts > 0 && (
-          <span className="text-destructive">
-            {t('taskFlow.conflicts', '{{count}} conflicts', { count: changes.conflicts })}
-          </span>
+        {(filter || folder) && (
+          <Button
+            data-task-file-filter-clear=""
+            variant="ghost-muted-inset"
+            size="xs"
+            onClick={() => {
+              filterBy(null)
+              setFolder(null)
+              resetSelection()
+            }}
+          >
+            <X />
+            {t('taskAccess.clearFilters', 'Reset filters')}
+          </Button>
         )}
       </div>
       {folders.length > 1 && (
@@ -73,7 +129,7 @@ export function TaskChangeTree({ workspace, changes, comparison, observedAt }: P
               aria-pressed={folder === name}
               onClick={() => {
                 setFolder(folder === name ? null : name)
-                show(32)
+                resetSelection()
               }}
               key={name}
             >
@@ -97,17 +153,35 @@ export function TaskChangeTree({ workspace, changes, comparison, observedAt }: P
         <div className="relative">
           <Search className="pointer-events-none absolute top-2 left-2 size-3.5 text-muted-foreground" />
           <Input
+            ref={input}
             density="compact"
             inset="leadingIcon"
+            adornment="trailing"
             className="h-8"
             placeholder={t('taskFlow.findFile', 'Find a changed file')}
             aria-label={t('taskFlow.findFile', 'Find a changed file')}
             value={query}
             onChange={(e) => {
               search(e.target.value)
-              show(32)
+              resetSelection()
             }}
           />
+          {query && (
+            <Button
+              data-task-file-search-clear=""
+              size="icon-xs"
+              variant="ghost-inset"
+              className="absolute top-1 right-1"
+              aria-label={t('dashboardPopout.search.clear', 'Clear search')}
+              onClick={() => {
+                search('')
+                resetSelection()
+                input.current?.focus()
+              }}
+            >
+              <X />
+            </Button>
+          )}
         </div>
       )}
       {groups.map(([folder, files]) => (
@@ -138,7 +212,8 @@ export function TaskChangeTree({ workspace, changes, comparison, observedAt }: P
                         size="xs"
                         className="min-w-0 w-full justify-start"
                         variant={selected ? 'secondary' : 'ghost-inset'}
-                        aria-expanded={selected}
+                        data-task-patch-close={selected && !unavailable ? '' : undefined}
+                        aria-expanded={selected && !unavailable}
                         disabled={unavailable}
                         onClick={() => pick(selected ? null : key)}
                         title={entry.oldPath ? [entry.oldPath, entry.path].join(' → ') : entry.path}
@@ -175,7 +250,7 @@ export function TaskChangeTree({ workspace, changes, comparison, observedAt }: P
           </div>
         </div>
       ))}
-      {query && !groups.length && (
+      {!groups.length && (
         <p className="text-xs text-muted-foreground">
           {t('taskFlow.noFiles', 'No matching files')}
         </p>

@@ -27306,7 +27306,21 @@
     "helper": "If you installed the helper on this Mac, press ⌘ Space and search for Orca Mobile QR.",
     "scanPhone": "Tap “Scan QR code” in Orca Mobile. Check the computer name and connect.",
     "private": "Keep this code private. Pair each phone with its own code.",
-    "iphone": "iPhone"
+    "iphone": "iPhone",
+    "updating": "Updating last result",
+    "fileCount": "{{count}} of {{total}} files",
+    "clearFilters": "Reset filters",
+    "newFiles": "{{count}} untracked",
+    "pending": "{{count}} open steps",
+    "backClose": "Back or close",
+    "handoff": "Handoff note",
+    "handoffHint": "Edit before copying. Chat and terminal output are excluded.",
+    "copied": "Handoff copied",
+    "copyFailed": "Select the text to copy it manually.",
+    "copy": "Copy note",
+    "latest": "Latest commit · {{id}}",
+    "uncommitted": "{{count}} uncommitted files",
+    "empty": "No steps left on your checklists."
   },
   "taskFlow": {
     "title": "Task diagram",

@@ -201,12 +201,15 @@ export function projectSections(
   projects: Project[],
   search: string,
   filter: DashboardBucket | null,
-  sessionsOnly: boolean
+  sessionsOnly: boolean,
+  options?: { pins: ReadonlySet<string>; pendingOnly: boolean }
 ) {
   return projects
     .map((project) => {
       const rows = taskRows(project, search, filter).filter(
-        (row) => !sessionsOnly || row.agents.length + row.tabs.length > 0
+        (row) =>
+          (!sessionsOnly || row.agents.length + row.tabs.length > 0) &&
+          (!options?.pendingOnly || Boolean(row.plan?.next))
       )
       return {
         project,
@@ -220,5 +223,9 @@ export function projectSections(
       }
     })
     .filter(({ rows }) => rows.length > 0)
-    .sort((a, b) => a.priority - b.priority)
+    .sort(
+      (a, b) =>
+        Number(!!options?.pins.has(b.project.id)) - Number(!!options?.pins.has(a.project.id)) ||
+        a.priority - b.priority
+    )
 }

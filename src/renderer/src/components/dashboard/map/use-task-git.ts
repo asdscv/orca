@@ -8,8 +8,8 @@ import {
 } from '@/runtime/source-control/git/runtime-git-status-client'
 import { splitWorktreeIdForFilesystem } from '../../../../../shared/worktree/id'
 import type { DashboardWorkspace } from '../../../../../shared/agent-status/presentation/dashboard-snapshot'
-import type { GitHistoryResult } from '../../../../../shared/git/history/git-history-types'
-import type { GitStatusResult } from '../../../../../shared/git/status/git-status-types'
+import { reviewKey } from './task-review'
+import type { TaskMapSession, TaskGitSnapshot } from './task-map-session'
 
 type Identity = Pick<DashboardWorkspace, 'worktreeId' | 'executionHostId' | 'workspaceKind'>
 export function taskGitContext({
@@ -33,17 +33,14 @@ export function taskGitContext({
   }
 }
 
-type Snapshot = {
-  status: GitStatusResult | null
-  history: GitHistoryResult | null
-  checkedAt: number
-}
-
 // One mounted worktree owns these results. Never use the active editor's host or its unqualified Git slots.
-export function useTaskGit(workspace: DashboardWorkspace) {
+export function useTaskGit(workspace: DashboardWorkspace, session: TaskMapSession) {
+  const key = reviewKey(workspace)
   const { workspaceKind, executionHostId, worktreeId, branch } = workspace
   const [revision, setRevision] = useState(0)
-  const [snapshot, setSnapshot] = useState<Snapshot | null>(null)
+  const [snapshot, setSnapshot] = useState<TaskGitSnapshot | null>(() =>
+    session.readGit(key, Date.now())
+  )
   const [pending, setPending] = useState(true)
   useEffect(
     () =>
@@ -75,11 +72,13 @@ export function useTaskGit(workspace: DashboardWorkspace) {
       .catch(() => ({ status: null, history: null }))
       .then((data) => {
         if (!signal.aborted) {
-          setSnapshot({ ...data, checkedAt: Date.now() })
+          const next = { ...data, checkedAt: Date.now() }
+          session.saveGit(key, next)
+          setSnapshot(next)
           setPending(false)
         }
       })
     return () => controller.abort()
-  }, [workspaceKind, executionHostId, worktreeId, branch, revision])
+  }, [workspaceKind, executionHostId, worktreeId, branch, revision, key, session])
   return { snapshot, pending, refresh: () => setRevision((value) => value + 1) }
 }

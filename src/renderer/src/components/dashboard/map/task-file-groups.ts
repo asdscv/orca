@@ -40,6 +40,8 @@ export function taskChanges(entries: readonly TaskFileEntry[]) {
   return {
     folders: [...folders.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])),
     files: all,
+    untracked: all.filter((file) => file.entries.some((e) => 'area' in e && e.area === 'untracked'))
+      .length,
     conflicts: all.filter((file) => file.conflict).length,
     staged: all.filter((file) => file.entries.some((e) => 'area' in e && e.area === 'staged'))
       .length
@@ -51,19 +53,41 @@ function rootFolder(path: string) {
   return slash === -1 ? '/' : path.slice(0, slash + 1)
 }
 
+export type ChangeFilter = 'untracked' | 'staged' | 'conflicts'
+
+function byArea(files: TaskFile[], filter: ChangeFilter | null) {
+  if (!filter) {
+    return files
+  }
+  if (filter === 'conflicts') {
+    return files.filter((file) => file.conflict)
+  }
+  return files.flatMap((file) => {
+    const entries = file.entries.filter((entry) => 'area' in entry && entry.area === filter)
+    return entries.length ? [{ ...file, entries }] : []
+  })
+}
+
+function searchPath(path: string, words: string[]) {
+  const text = path.normalize('NFC').toLowerCase()
+  return words.every((word) => text.includes(word))
+}
+
 export function groupTaskFiles(
   files: TaskFile[],
   search: string,
   limit: number,
-  folder: string | null = null
+  folder: string | null = null,
+  filter: ChangeFilter | null = null
 ) {
-  const query = search.trim().toLowerCase()
-  const subset = folder ? files.filter((file) => rootFolder(file.path) === folder) : files
-  const matches = query
+  const query = search.trim().normalize('NFC').toLowerCase().split(/\s+/).filter(Boolean)
+  const filtered = byArea(files, filter)
+  const subset = folder ? filtered.filter((file) => rootFolder(file.path) === folder) : filtered
+  const matches = query.length
     ? subset.filter(
         (file) =>
-          file.path.toLowerCase().includes(query) ||
-          file.entries.some((e) => e.oldPath?.toLowerCase().includes(query))
+          searchPath(file.path, query) ||
+          file.entries.some((e) => e.oldPath && searchPath(e.oldPath, query))
       )
     : subset
   const groups = new Map<string, TaskFile[]>()
@@ -73,5 +97,9 @@ export function groupTaskFiles(
     rows.push(file)
     groups.set(parent, rows)
   }
-  return { groups: [...groups.entries()], remaining: Math.max(0, matches.length - limit) }
+  return {
+    groups: [...groups.entries()],
+    total: matches.length,
+    remaining: Math.max(0, matches.length - limit)
+  }
 }

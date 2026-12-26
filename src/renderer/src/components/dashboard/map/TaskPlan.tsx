@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useMemo, useState, useSyncExternalStore } from 'react'
 import { ListChecks, Loader2, Pencil, Plus } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
@@ -10,6 +10,8 @@ import { useTranslate } from '@/i18n/use-translate'
 import { isImeOwnedKeyboardEvent } from '@/lib/text-input/ime/ime-composition-keyboard-event'
 import { cn } from '@/lib/class-names'
 import type { DashboardWorkspace } from '../../../../../shared/agent-status/presentation/dashboard-snapshot'
+import { reviewKey } from './task-review'
+import type { TaskMapSession } from './task-map-session'
 import { readWorkItems, appendWorkItem, toggleWorkItem, type TaskBrief } from './task-progress'
 
 export function PlanPreview({ plan }: { plan: TaskBrief }) {
@@ -25,7 +27,13 @@ export function PlanPreview({ plan }: { plan: TaskBrief }) {
   )
 }
 
-export function TaskPlan({ workspace }: { workspace: DashboardWorkspace }) {
+export function TaskPlan({
+  workspace,
+  session
+}: {
+  workspace: DashboardWorkspace
+  session: TaskMapSession
+}) {
   const t = useTranslate()
   const { worktreeId, executionHostId, repoId } = workspace
   const { worktree } = useWorktreeMetaWorkspace({
@@ -33,7 +41,8 @@ export function TaskPlan({ workspace }: { workspace: DashboardWorkspace }) {
     ownerRepoId: repoId,
     executionHostId
   })
-  const [input, setInput] = useState('')
+  const scope = reviewKey(workspace)
+  const input = useSyncExternalStore(session.subscribe, () => session.readDraft(scope))
   const [pending, setPending] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [expanded, setExpanded] = useState(false)
@@ -86,7 +95,7 @@ export function TaskPlan({ workspace }: { workspace: DashboardWorkspace }) {
         )
       )
     } else if (creating) {
-      setInput('')
+      session.writeDraft(scope, '', input)
       setExpanded(true)
     }
   }
@@ -180,7 +189,7 @@ export function TaskPlan({ workspace }: { workspace: DashboardWorkspace }) {
               aria-label={t('taskAccess.add', 'Add next step')}
               value={input}
               readOnly={pending}
-              onChange={(e) => setInput(e.target.value)}
+              onChange={(e) => session.writeDraft(scope, e.target.value)}
               onKeyDown={(e) => {
                 if (e.key === 'Enter' && !isImeOwnedKeyboardEvent(e)) {
                   e.preventDefault()

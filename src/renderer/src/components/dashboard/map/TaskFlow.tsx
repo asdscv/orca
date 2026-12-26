@@ -19,9 +19,11 @@ import { taskNeighbors } from './task-flow-model'
 import { TaskSessions } from './TaskSessions'
 import { TaskGitTrail } from './TaskGitTrail'
 import { TaskPlan } from './TaskPlan'
+import type { TaskMapSession } from './task-map-session'
 import type { TaskRow } from './project-task-map'
 
 type Props = TaskMapActions & {
+  session: TaskMapSession
   task: TaskRow
   initialPaneKey?: string
   rows: TaskRow[]
@@ -31,6 +33,7 @@ type Props = TaskMapActions & {
 }
 
 export function TaskFlow({
+  session,
   task,
   initialPaneKey,
   rows,
@@ -172,10 +175,12 @@ export function TaskFlow({
                 onOpenTerminal={onOpenTerminal}
                 onRevealTab={onRevealTab}
               />
-              {w.workspaceKind === 'worktree' && onOpenWorkspace && <TaskPlan workspace={w} />}
+              {w.workspaceKind === 'worktree' && onOpenWorkspace && (
+                <TaskPlan key={w.branch} workspace={w} session={session} />
+              )}
             </div>
             {w.workspaceKind === 'worktree' && onOpenWorkspace && (
-              <TaskGitTrail key={w.branch} workspace={w} />
+              <TaskGitTrail key={w.branch} task={task} session={session} />
             )}
           </div>
         </div>

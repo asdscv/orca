@@ -1,5 +1,13 @@
 import { useState } from 'react'
-import { ArrowDown, ArrowUp, CornerDownLeft, Search, SquareTerminal, X } from 'lucide-react'
+import {
+  ArrowDown,
+  ArrowUp,
+  CornerDownLeft,
+  ListChecks,
+  Search,
+  SquareTerminal,
+  X
+} from 'lucide-react'
 import { AgentStateDot } from '@/components/agent/status/AgentStateDot'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -17,6 +25,9 @@ export function MapToolbar({
   onInspect,
   counts,
   showSessions,
+  pendingCount,
+  pendingOnly,
+  togglePending,
   sessionsOnly,
   toggleSessions,
   filter,
@@ -29,6 +40,9 @@ export function MapToolbar({
   onInspect: (row: TaskRow) => void
   searchInputRef: React.RefObject<HTMLInputElement | null>
   showSessions: boolean
+  pendingCount: number
+  pendingOnly: boolean
+  togglePending: () => void
   sessionsOnly: boolean
   toggleSessions: () => void
   counts: Record<DashboardBucket, number>
@@ -106,6 +120,17 @@ export function MapToolbar({
         )}
       </div>
       <div className="flex flex-wrap items-center gap-0.5">
+        {(pendingCount > 0 || pendingOnly) && (
+          <Button
+            variant={pendingOnly ? 'secondary' : 'ghost-muted-inset'}
+            size="xs"
+            aria-pressed={pendingOnly}
+            onClick={togglePending}
+          >
+            <ListChecks />
+            {t('taskAccess.pending', '{{count}} open steps', { count: pendingCount })}
+          </Button>
+        )}
         {(showSessions || sessionsOnly) && (
           <Button
             size="xs"

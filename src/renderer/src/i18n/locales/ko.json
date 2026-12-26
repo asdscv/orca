@@ -26170,7 +26170,21 @@
     "helper": "맥에 보조 앱이 있다면 ⌘ Space를 누르고 Orca Mobile QR을 검색해도 됩니다.",
     "scanPhone": "Orca Mobile에서 ‘QR 코드 스캔’을 누르고 컴퓨터 이름을 확인한 뒤 연결하세요.",
     "private": "QR 코드는 공유하지 마세요. 휴대폰마다 새로 발급하세요.",
-    "iphone": "iPhone"
+    "iphone": "iPhone",
+    "updating": "이전 결과 · 갱신 중",
+    "fileCount": "파일 {{total}}개 중 {{count}}개",
+    "clearFilters": "필터 초기화",
+    "newFiles": "추적 안 됨 {{count}}개",
+    "pending": "남은 할 일 {{count}}개",
+    "backClose": "뒤로 또는 닫기",
+    "handoff": "인계 메모",
+    "handoffHint": "복사 전에 내용을 수정할 수 있습니다. 대화와 터미널 출력은 포함하지 않습니다.",
+    "copied": "인계 메모를 복사했습니다.",
+    "copyFailed": "텍스트를 선택해서 직접 복사해 주세요.",
+    "copy": "메모 복사",
+    "latest": "최근 커밋 · {{id}}",
+    "uncommitted": "커밋 전 변경 파일 {{count}}개",
+    "empty": "체크리스트에 남은 할 일이 없습니다."
   },
   "taskFlow": {
     "title": "작업 흐름도",
