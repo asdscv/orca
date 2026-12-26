@@ -214,6 +214,13 @@ export function AgentDashboardDrawer({
       if (document.querySelector(AGENT_BOARD_ESCAPE_BLOCKING_OVERLAY_SELECTOR)) {
         return
       }
+      const flowBack = boardRef.current?.querySelector<HTMLButtonElement>('[data-task-flow-back]')
+      if (flowBack) {
+        event.preventDefault()
+        event.stopPropagation()
+        flowBack.click()
+        return
+      }
       event.preventDefault()
       // xterm ignores defaultPrevented; stop only its Escape so other targets keep theirs (rename/drag cancel).
       if (isXtermHelperTextarea(event.target)) {

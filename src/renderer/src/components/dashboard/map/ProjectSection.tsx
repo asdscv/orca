@@ -1,5 +1,13 @@
 import { useState } from 'react'
-import { ArrowUpRight, ChevronDown, ChevronRight, Folder, Plus, SquareTerminal } from 'lucide-react'
+import {
+  ArrowUpRight,
+  ChevronDown,
+  ChevronRight,
+  Folder,
+  Plus,
+  SquareTerminal,
+  Workflow
+} from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { useTranslate } from '@/i18n/use-translate'
 import { cn } from '@/lib/class-names'
@@ -18,6 +26,7 @@ type Props = TaskMapActions & {
   byPane: Map<string, DashboardCard>
   onRevealTab: (args: DashboardRevealAgentArgs) => void
   onNewTask?: (workspace: DashboardWorkspace) => void
+  onInspect: (key: string) => void
 }
 
 export function ProjectSection({
@@ -28,6 +37,7 @@ export function ProjectSection({
   onOpenWorkspace,
   onOpenTerminal,
   onRevealTab,
+  onInspect,
   onNewTask
 }: Props) {
   const t = useTranslate()
@@ -88,7 +98,21 @@ export function ProjectSection({
                   style={{ width: Math.min(row.depth, 3) * 12 }}
                 />
               )}
-              <WorkspaceNode row={row} onOpenWorkspace={onOpenWorkspace} />
+              <div className="flex min-w-0 flex-col items-start gap-1">
+                <WorkspaceNode row={row} onOpenWorkspace={onOpenWorkspace} />
+                <Button
+                  size="xs"
+                  variant="ghost-inset"
+                  onClick={() => onInspect(row.key)}
+                  aria-label={t('taskFlow.inspect', 'Task diagram for {{name}}', {
+                    name: row.workspace.taskTitle || row.workspace.worktreeName
+                  })}
+                >
+                  <Workflow />
+                  {t('taskFlow.title', 'Task diagram')}
+                  <ChevronRight />
+                </Button>
+              </div>
               {row.agents.length || row.tabs.length ? (
                 <div className="relative ml-3 flex min-w-0 flex-col gap-2 @xl:ml-0">
                   {[...row.agents, ...row.tabs].map((card, index) => (

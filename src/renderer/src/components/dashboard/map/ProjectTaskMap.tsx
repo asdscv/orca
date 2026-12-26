@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useMemo, useState, useRef } from 'react'
 import { Layers, Search, SquareTerminal, X } from 'lucide-react'
 import { AgentStateDot } from '@/components/agent/status/AgentStateDot'
 import { AgentQuestionIcon } from '@/components/agent/status/AgentQuestionIcon'
@@ -14,7 +14,8 @@ import {
   type DashboardRevealAgentArgs
 } from '../../../../../shared/agent-status/presentation/dashboard-snapshot'
 import { dashboardBucketLabel } from '../dashboard-bucket-label'
-import { projectTasks, projectSections } from './project-task-map'
+import { projectTasks, projectSections, taskRows } from './project-task-map'
+import { TaskFlow } from './TaskFlow'
 import { taskName, type TaskMapActions } from './TaskMapNodes'
 import { ProjectSection } from './ProjectSection'
 
@@ -118,6 +119,13 @@ export function ProjectTaskMap({
   const t = useTranslate()
   const projects = useMemo(() => projectTasks(snapshot), [snapshot])
   const [projectId, selectProject] = useState('')
+  const [focused, setFocused] = useState<{ repoId: string; key: string } | null>(null)
+  const anchor = useRef<HTMLElement | null>(null)
+  const rows = useMemo(() => {
+    const selected = focused && projects.find((project) => project.id === focused.repoId)
+    return selected ? taskRows(selected, '', null) : []
+  }, [focused, projects])
+  const task = rows.find((row) => row.key === focused?.key)
   const [sessionsOnly, setSessionsOnly] = useState(false)
   const [search, setSearch] = useState('')
   const [filter, setFilter] = useState<DashboardBucket | null>(null)
@@ -158,6 +166,7 @@ export function ProjectTaskMap({
     <Tabs
       value={selectedTab}
       onValueChange={(id) => {
+        setFocused(null)
         selectProject(id === 'overview' ? '' : id.slice('project:'.length))
         reset()
       }}
@@ -197,57 +206,83 @@ export function ProjectTaskMap({
         </TabsList>
       </div>
       <TabsContent value={selectedTab} key={selectedTab} className="flex min-h-0 flex-1 flex-col">
-        <MapToolbar
-          counts={counts}
-          sessionsOnly={sessionsOnly}
-          toggleSessions={() => setSessionsOnly((value) => !value)}
-          filter={filter}
-          setFilter={setFilter}
-          search={search}
-          setSearch={setSearch}
-          searchInputRef={searchInputRef}
-        />
-        <div className="scrollbar-sleek min-h-0 flex-1 overflow-y-auto bg-muted/20">
-          <div className="mx-auto max-w-5xl px-4 py-4">
-            {next && !filter && (
-              <div className="mb-4 flex min-w-0 items-center gap-2 rounded-lg border bg-card p-2">
-                <AgentQuestionIcon className="size-4 shrink-0" />
-                <span className="shrink-0 text-xs font-medium">
-                  {t('taskMap.todos', 'Next up')}
-                </span>
-                <Button
-                  variant="ghost-inset"
-                  size="sm"
-                  className="min-w-0 flex-1 justify-start"
-                  onClick={() => onOpenTerminal(next)}
-                >
-                  <span className="truncate">
-                    {next.repoName} · {next.askSummary || taskName(next)}
+        {task && (
+          <TaskFlow
+            key={task.key}
+            task={task}
+            rows={rows}
+            onOpenWorkspace={onOpenWorkspace}
+            onOpenTerminal={onOpenTerminal}
+            onRevealTab={onRevealTab}
+            onSelect={(row) => setFocused({ repoId: row.workspace.repoId, key: row.key })}
+            onBack={() => {
+              setFocused(null)
+              requestAnimationFrame(() => {
+                if (anchor.current?.isConnected) {
+                  anchor.current.focus({ preventScroll: true })
+                }
+              })
+            }}
+          />
+        )}
+        <div className={task ? 'hidden' : 'flex min-h-0 flex-1 flex-col'}>
+          <MapToolbar
+            counts={counts}
+            sessionsOnly={sessionsOnly}
+            toggleSessions={() => setSessionsOnly((value) => !value)}
+            filter={filter}
+            setFilter={setFilter}
+            search={search}
+            setSearch={setSearch}
+            searchInputRef={searchInputRef}
+          />
+          <div className="scrollbar-sleek min-h-0 flex-1 overflow-y-auto bg-muted/20">
+            <div className="mx-auto max-w-5xl px-4 py-4">
+              {next && !filter && (
+                <div className="mb-4 flex min-w-0 items-center gap-2 rounded-lg border bg-card p-2">
+                  <AgentQuestionIcon className="size-4 shrink-0" />
+                  <span className="shrink-0 text-xs font-medium">
+                    {t('taskMap.todos', 'Next up')}
                   </span>
-                </Button>
-              </div>
-            )}
-            {sections.map((section) => (
-              <ProjectSection
-                key={section.project.id}
-                section={section}
-                now={now}
-                active={activeRepoId === section.project.id}
-                byPane={byPane}
-                onRevealTab={onRevealTab}
-                onOpenWorkspace={onOpenWorkspace}
-                onOpenTerminal={onOpenTerminal}
-                onNewTask={onNewTask}
-              />
-            ))}
-            {!sections.length && (
-              <div className="flex flex-col items-center gap-3 py-12 text-xs text-muted-foreground">
-                {t('taskMap.noMatch', 'No matching tasks')}
-                <Button variant="outline" size="sm" onClick={reset}>
-                  {t('taskMap.reset', 'Reset filters')}
-                </Button>
-              </div>
-            )}
+                  <Button
+                    variant="ghost-inset"
+                    size="sm"
+                    className="min-w-0 flex-1 justify-start"
+                    onClick={() => onOpenTerminal(next)}
+                  >
+                    <span className="truncate">
+                      {next.repoName} · {next.askSummary || taskName(next)}
+                    </span>
+                  </Button>
+                </div>
+              )}
+              {sections.map((section) => (
+                <ProjectSection
+                  key={section.project.id}
+                  section={section}
+                  now={now}
+                  active={activeRepoId === section.project.id}
+                  byPane={byPane}
+                  onRevealTab={onRevealTab}
+                  onOpenWorkspace={onOpenWorkspace}
+                  onOpenTerminal={onOpenTerminal}
+                  onNewTask={onNewTask}
+                  onInspect={(key) => {
+                    anchor.current =
+                      document.activeElement instanceof HTMLElement ? document.activeElement : null
+                    setFocused({ repoId: section.project.id, key })
+                  }}
+                />
+              ))}
+              {!sections.length && (
+                <div className="flex flex-col items-center gap-3 py-12 text-xs text-muted-foreground">
+                  {t('taskMap.noMatch', 'No matching tasks')}
+                  <Button variant="outline" size="sm" onClick={reset}>
+                    {t('taskMap.reset', 'Reset filters')}
+                  </Button>
+                </div>
+              )}
+            </div>
           </div>
         </div>
       </TabsContent>

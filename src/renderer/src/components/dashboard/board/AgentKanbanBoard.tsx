@@ -74,9 +74,7 @@ function DashboardViewSwitch({
         </Button>
       </div>
       <span className="text-2xs text-muted-foreground @max-md:hidden">
-        {t('dashboardPopout.total', '{{count}} total', {
-          count
-        })}
+        {t('taskMap.agents', '{{count}} agents', { count })}
       </span>
     </>
   )
@@ -220,7 +218,15 @@ export function AgentKanbanBoard({
         return
       }
       event.preventDefault()
-      searchInputRef.current?.focus()
+      const back = searchInputRef.current
+        ?.closest('[role="tabpanel"]')
+        ?.querySelector<HTMLButtonElement>('[data-task-flow-back]')
+      if (back) {
+        back.click()
+        requestAnimationFrame(() => searchInputRef.current?.focus())
+      } else {
+        searchInputRef.current?.focus()
+      }
     }
     document.addEventListener('keydown', handleSearchShortcut)
     return () => document.removeEventListener('keydown', handleSearchShortcut)
